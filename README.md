@@ -8,7 +8,8 @@
 Learners analyse four years of sales from Oracle's official **Sales History (SH)** sample database, then build an
 assistant that answers questions from the **data** *and* from **Oracle documents**, always showing its evidence.
 
-The full day-by-day plan (schedule, concepts, rubric) is in [`course/Bootcamp_Plan.html`](course/Bootcamp_Plan.html).
+The full day-by-day plan (schedule, concepts, rubric) is in [`Oracle_AI_Data_Docs_Bootcamp.html`](Oracle_AI_Data_Docs_Bootcamp.html).
+Download it and open it in any browser: it works offline, has a Fresher / Experienced switch and prints as a PDF.
 
 ---
 
@@ -30,6 +31,7 @@ and SEC EDGAR.
 ```
 Oracle_AI_Bootcamp_Kit/
 ├── README.md                      ← you are here
+├── Oracle_AI_Data_Docs_Bootcamp.html  ← the 4-day bootcamp plan (open in a browser)
 ├── NOTICE.md                      ← licences and sources
 ├── get_oracle_sh_data.py          ← re-download the data/documents (already included)
 ├── check_setup.py                 ← Day 0: checks Python packages, data, documents and Ollama
@@ -37,7 +39,7 @@ Oracle_AI_Bootcamp_Kit/
 ├── data/oracle_sh/                ← 9 CSV files · READ-ONLY
 ├── docs/                          ← the two Oracle documents
 ├── eval/                          ← golden questions + hand labels used for grading
-├── course/                        ← bootcamp plan (HTML), brief, data dictionary, report templates, rubric
+├── course/                        ← brief, data dictionary, report templates, rubric
 ├── fresher/                       ← 🌱 STARTER notebooks 01-04 (with TODO cells)
 ├── experienced/                   ← 🚀 STARTER scripts (with TODO lists)
 ├── solutions/                     ← 🔑 instructor solutions

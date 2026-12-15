@@ -43,6 +43,15 @@ checks = {
                                         "USING (prod_id, time_id, promo_id, channel_id)"), 2804),
     "rows where quantity != 1":    (one("SELECT COUNT(*) FROM sales WHERE quantity_sold <> 1"), 0),
     # TODO 1: add checks for DQ-03 and DQ-05 ... DQ-10
+    "DQ-03 promo 999 rows":        (one("SELECT COUNT(*) FROM sales WHERE promo_id = 999"), 887837),
+    "DQ-05 missing marital":       (one("SELECT COUNT(*) FROM customers WHERE cust_marital_status IS NULL OR TRIM(CAST(cust_marital_status AS VARCHAR)) = ''"), 17506),
+    "DQ-05 missing income":        (one("SELECT COUNT(*) FROM customers WHERE cust_income_level IS NULL OR TRIM(CAST(cust_income_level AS VARCHAR)) = ''"), 41),
+    "DQ-06 empty cust_src_id":     (one("SELECT COUNT(*) FROM customers WHERE cust_src_id IS NULL OR TRIM(CAST(cust_src_id AS VARCHAR)) = ''"), 55500),
+    "DQ-06 empty cust_eff_to":     (one("SELECT COUNT(*) FROM customers WHERE cust_eff_to IS NULL OR TRIM(CAST(cust_eff_to AS VARCHAR)) = ''"), 55500),
+    "DQ-07 distinct buyers":       (one("SELECT COUNT(DISTINCT cust_id) FROM sales"), 7059),
+    "DQ-08 middle east sales":     (float(one("SELECT ROUND(SUM(s.amount_sold), 2) FROM sales s JOIN customers cu USING (cust_id) JOIN countries co USING (country_id) WHERE LOWER(co.country_region) LIKE '%middle east%'")), 903.83),
+    "DQ-09 distinct hh_size":      (one("SELECT COUNT(DISTINCT household_size) FROM supplementary_demographics WHERE household_size IS NOT NULL"), 6),
+    "DQ-10 unique comments":       (one("SELECT COUNT(DISTINCT comments) FROM supplementary_demographics WHERE comments IS NOT NULL AND TRIM(comments) <> ''"), 44),
 }
 for name, (got, expected) in checks.items():
     print("OK " if got == expected else "BAD", f"{name}: {got} (expected {expected})")
@@ -56,5 +65,54 @@ con.execute("""CREATE OR REPLACE VIEW profits AS
 print(con.sql("SELECT COUNT(*) AS n_rows, ROUND(SUM(profit) / 1e6, 2) AS profit_m FROM profits").df())
 
 # TODO 2: CREATE OR REPLACE VIEW customers_clean AS ...
+con.execute("""CREATE OR REPLACE VIEW customers_clean AS
+    SELECT
+        * EXCLUDE (cust_src_id, cust_eff_to, cust_marital_status, cust_income_level),
+        COALESCE(NULLIF(TRIM(CAST(cust_marital_status AS VARCHAR)), ''), 'unknown') AS cust_marital_status,
+        COALESCE(NULLIF(TRIM(CAST(cust_income_level AS VARCHAR)), ''), 'unknown') AS cust_income_level
+    FROM customers""")
 # TODO 3: CREATE OR REPLACE VIEW sales_enriched AS ...   (must still have 918,843 rows!)
+con.execute("""CREATE OR REPLACE VIEW sales_enriched AS
+    SELECT
+        s.prod_id,
+        s.cust_id,
+        s.time_id,
+        s.channel_id,
+        s.promo_id,
+        s.quantity_sold,
+        s.amount_sold,
+        t.calendar_year,
+        t.calendar_quarter_desc,
+        t.calendar_month_number,
+        p.prod_name,
+        p.prod_category,
+        p.prod_subcategory,
+        ch.channel_desc,
+        ch.channel_class,
+        co.country_name,
+        co.country_region,
+        c.unit_cost,
+        c.unit_price,
+        CASE
+            WHEN c.unit_cost IS NOT NULL
+            THEN s.amount_sold - (c.unit_cost * s.quantity_sold)
+        END AS profit
+    FROM sales s
+    LEFT JOIN times t
+        ON s.time_id = t.time_id
+    LEFT JOIN products p
+        ON s.prod_id = p.prod_id
+    LEFT JOIN channels ch
+        ON s.channel_id = ch.channel_id
+    LEFT JOIN customers cu
+        ON s.cust_id = cu.cust_id
+    LEFT JOIN countries co
+        ON cu.country_id = co.country_id
+    LEFT JOIN costs c
+        ON s.prod_id = c.prod_id
+       AND s.time_id = c.time_id
+       AND s.promo_id = c.promo_id
+       AND s.channel_id = c.channel_id""")
+
+print(con.sql("SELECT COUNT(*) AS enriched_rows, COUNT(profit) AS rows_with_profit FROM sales_enriched").df())
 con.close()

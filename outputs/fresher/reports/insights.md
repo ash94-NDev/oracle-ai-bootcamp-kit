@@ -1,0 +1,59 @@
+# Insights report: Day 2 (Fresher)
+
+**To:** SH leadership | **From:** Fresher Track | **Period:** 2019-2022
+
+## Headline (one sentence)
+
+Total sales reached $98.21M across 918,843 rows from 2019-2022, rebounding from a -7.7% dip in 2020 to peak in 2022 ($28.14M, +18.4%), while remaining heavily concentrated in Direct Sales/Partners, the Americas/US, top SKUs, and non-promotional transactions (PROMO_ID == 999).
+
+## Key numbers
+
+| Metric | Value |
+|---|---|
+| Total sales | $98.21M ($98,205,831.21 across 918,843 rows) |
+| Best year (growth) | 2022 ($28.14M, +18.4% vs. 2021) |
+| Biggest channel (share) | Direct Sales ($57.88M, 58.9%) |
+| Biggest category | Baseball ($31.16M, 31.7%) |
+
+## Five insights
+
+Template: **what happened | by how much | why it matters | what to do next.**
+
+| # | Topic | What happened | By how much | Why it matters | What to do next |
+|---|---|---|---|---|---|
+| 1 | Annual sales trajectory | Sales dipped in 2020 before rebounding strongly through 2022 | -7.7% in 2020 ($24.08M to $22.22M), +7.0% in 2021 ($23.77M), +18.4% in 2022 ($28.14M) | Sales in 2021 and 2022 exceeded the pre-2020 level, so the 2020 dip did not turn into a lasting decline | Break 2022 growth down by channel, region, and product category to see if it was broad-based or one-off; check whether the 2020 dip and 2022 rise line up with specific products or just overall volume. |
+| 2 | Channel mix & inactive catalog | Direct Sales and Partners drive almost all sales; Catalog does not appear with positive sales | Direct Sales $57.88M (58.9%), Partners $26.35M (26.8%), Internet $13.71M (14.0%), Tele Sales $0.28M (0.3%), Catalog $0.00M / absent from positive sales | Direct Sales and Partners together account for 85.7% of sales; a Catalog channel with zero/missing sales may be a reporting gap rather than a real result | Confirm with the data owner whether Catalog is discontinued or a data-capture gap; compare channel share year over year to see if Internet is trending up or flat before proposing any investment. |
+| 3 | Geographic & product concentration | Sales cluster in Americas/US and top SKUs, while Soccer / Football grows fast | Americas $55.65M (56.7%), US $52.91M (53.9%), Baseball $31.16M (31.7%), Top 10 SKUs 66.98% (Lithium Electric Golf Caddy $15.01M / 15.29%) | More than half of sales come from one country and about two-thirds from ten SKUs; whether this is a risk depends on whether those shares are rising and how stable demand is in each | Calculate year-over-year growth and average order value by region, not just share; check whether the top SKU's share is rising or stable; decide on Europe ($28.32M) and Asia ($10.27M) expansion only after seeing their growth and margin data. |
+| 4 | Customer & demographic skew | Low buyer conversion from registered base; skew toward M buyers and 61+ | 7,059 / 55,500 buyers (12.72%); M 4,596 ($63.43M, 64.6%) vs. F 2,463 ($34.77M, 35.4%); 61+ leads at $35.47M | Only 12.72% of registered customers have bought (48,441 have not); whether younger or female segments offer room to grow is untested, since only revenue, not conversion, has been compared | Compare buyer conversion rate across age and gender segments, not just revenue; check registration dates to see if the 48,441 non-buyers are recent signups or long dormant, since each needs a different response. |
+| 5 | Non-promo dominance (PROMO_ID == 999) | Nearly all transactions use the no-promotion sentinel code 999 | 96.23% of revenue ($94.50M of $98.21M) and 96.63% of transactions | Code 999 means no promotion, so including it in promo analysis would swamp real campaign results and distort ROI | Exclude 999 from promo analysis; compare average order value and units per transaction for promo vs. non-promo orders; if promo volume is too small to compare, report promo effectiveness as unmeasured rather than recommending tests. |
+
+## Charts
+
+**Sales by year (USD M)**
+
+![Sales by year (USD M)](../chart1_sales_by_year.png)
+
+**Sales by channel (USD M)**
+
+![Sales by channel (USD M)](../chart2_sales_by_channel.png)
+
+**Sales by product category (USD M)**
+
+![Sales by product category (USD M)](../chart3_sales_by_category.png)
+
+**Top 5 countries by sales (USD M)**
+
+![Top 5 countries by sales (USD M)](../chart4_top5_countries.png)
+
+
+## Limitations
+
+- **Revenue only:** there is no cost, margin, or returns data, so we cannot say which channels, regions, or SKUs are profitable.
+- **Four years of data (2019-2022):** the 2020 dip and 2022 rebound cannot be tied to a cause from this data alone. Confirm 2022 is a full year.
+- **No benchmarks:** concentration and conversion figures are not compared to targets, industry norms, or prior periods, so `"high"` or `"low"` is a judgment, not a finding.
+- **Unknown data quality:** no checks for duplicates, nulls, or completeness of the `918,843` rows are reported. The zero-sales Catalog channel may be a capture gap.
+- **Customer data is a snapshot:** registration dates and the time window used to define `"buyer"` are not known, so the `48,441` non-buyers cannot yet be called dormant.
+- **Age bands:** if band widths differ, the widest band will tend to lead, so the `61+` result needs checking.
+- **Soccer / Football growth:** the period over which `$3.41M` grew to `$6.33M` should be stated before this is presented.
+- **Descriptive only:** these are patterns, not causes, and none has been tested for statistical significance.
+- **Promo code assumption:** `PROMO_ID == 999` is treated as `"no promotion"` based on the dataset's convention; confirm against the data dictionary.

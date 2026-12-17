@@ -11,6 +11,7 @@ import warnings
 
 import pandas as pd
 
+from classify_comments import SENTIMENTS, THEMES, column_name, evaluate
 from rag import ROOT, DocIndex, answer
 
 OUT = ROOT / "outputs"
@@ -143,6 +144,94 @@ def markdown_cell(value):
     return str(value).replace("|", "\\|").replace("\r", " ").replace("\n", " ")
 
 
+def comment_report():
+    labelled_path = OUT / "comments_labelled.csv"
+    hand_path = ROOT / "eval" / "comment_hand_labels.csv"
+    if not labelled_path.exists() or not hand_path.exists():
+        report_path = OUT / "rag_eval_report.md"
+        warnings.warn("Comment-label input missing; retaining previous results if available.")
+        if report_path.exists():
+            previous = report_path.read_text(encoding="utf-8")
+            start = previous.find("## 3. Comment labels\n")
+            end = previous.find("\n## 4. Conclusions", start)
+            if start < 0 or end < 0:
+                raise ValueError(f"Cannot preserve comment-label section in {report_path}")
+            section = previous[start:end].strip().splitlines()
+            notice = "> Previous snapshot retained: comment-label inputs are missing; scores may be stale."
+            if notice not in section:
+                section += ["", notice]
+            return section
+        return [
+            "## 3. Comment labels",
+            "",
+            "Comment-label inputs are unavailable; run the separate comment classification first.",
+        ]
+
+    labelled = pd.read_csv(labelled_path, dtype=str, keep_default_na=False)
+    hand = pd.read_csv(hand_path, dtype=str, keep_default_na=False)
+    if hand.empty:
+        raise ValueError("The hand-label evaluation set is empty")
+    labelled_comments = column_name(labelled, "COMMENTS")
+    labelled_sentiment = column_name(labelled, "sentiment")
+    labelled_theme = column_name(labelled, "theme")
+    hand_comments = column_name(hand, "COMMENTS")
+    hand_sentiment = column_name(hand, "sentiment")
+    hand_theme = column_name(hand, "theme")
+
+    pairs = {}
+    for comment, sentiment, theme in labelled[
+        [labelled_comments, labelled_sentiment, labelled_theme]
+    ].itertuples(index=False, name=None):
+        comment, sentiment, theme = comment.strip(), sentiment.strip().casefold(), theme.strip().casefold()
+        if not comment:
+            if sentiment or theme:
+                raise ValueError("A blank comment has a prediction")
+            continue
+        if (sentiment or theme) and (sentiment not in SENTIMENTS or theme not in THEMES):
+            raise ValueError(f"Invalid prediction for comment: {comment!r}")
+        pair = (sentiment, theme)
+        if comment in pairs and pairs[comment] != pair:
+            raise ValueError(f"Conflicting predictions for comment: {comment!r}")
+        pairs[comment] = pair
+
+    for comment, sentiment, theme in hand[
+        [hand_comments, hand_sentiment, hand_theme]
+    ].itertuples(index=False, name=None):
+        if not comment.strip() or sentiment.strip().casefold() not in SENTIMENTS or theme.strip().casefold() not in THEMES:
+            raise ValueError(f"Invalid hand label for comment: {comment!r}")
+    predictions = {
+        comment: {"sentiment": sentiment, "theme": theme}
+        for comment, (sentiment, theme) in pairs.items() if sentiment
+    }
+    results = evaluate(hand, hand_comments, hand_sentiment, hand_theme, predictions)
+    missing = int(results["predicted_sentiment"].isna().sum())
+    lines = [
+        "## 3. Comment labels",
+        "",
+        "Saved predictions in [comments_labelled.csv](comments_labelled.csv) compared with "
+        "[hand labels](../eval/comment_hand_labels.csv):",
+        "",
+        f"- Sentiment accuracy: {score(results['sentiment_match'])}",
+        f"- Theme accuracy: {score(results['theme_match'])}",
+        f"- Exact pair agreement: {score(results['pair_match'])}",
+        f"- Missing predictions: {missing}/{len(results)} (counted as mismatches).",
+        "",
+        "Prompt selection used these same hand labels; the scores are not independent validation.",
+    ]
+    mismatches = results[~results["pair_match"]]
+    if not mismatches.empty:
+        lines += ["", "Examples of disagreements:"]
+        for row in mismatches.head(2).itertuples(index=False):
+            comment = markdown_cell(row.comment)
+            predicted_sentiment = row.predicted_sentiment or "unlabelled"
+            predicted_theme = row.predicted_theme or "unlabelled"
+            lines.append(
+                f"- {comment}: expected {row.expected_sentiment} / {row.expected_theme}; "
+                f"predicted {predicted_sentiment} / {predicted_theme}."
+            )
+    return lines
+
+
 def write_report(results):
     groups = {
         (mode, size): results[(results["mode"] == mode) & (results["chunk_size"] == size)]
@@ -224,16 +313,27 @@ def write_report(results):
             correct = "N/A" if pd.isna(row.answer_correct) else ("Yes" if row.answer_correct else "No")
             cited = "N/A" if pd.isna(row.citation_valid) else ("Yes" if row.citation_valid else "No")
             notes = row.error or row.warnings or ("Expected refusal" if row.expected == "NOT_FOUND" else "")
+            if (row.id == "R4" and row.answer == "NOT FOUND"
+                    and not pd.isna(row.evidence_hit) and bool(row.evidence_hit)):
+                r4_note = "NOT FOUND despite an evidence hit; see R4 investigation below"
+                notes = f"{notes}; {r4_note}" if notes else r4_note
             lines.append(
                 f"| {row.id} | {retrieved} | {correct} | {cited} | {row.seconds:.2f} | "
                 f"{markdown_cell(notes)} |"
             )
     lines += [
         "",
-        "## 3. Comment labels",
+        "### R4: historical investigation",
         "",
-        "Not evaluated by this document-Q&A script. Run the separate comment-label evaluation "
-        "before reporting sentiment/theme accuracy or disagreements.",
+        "In the recorded hybrid/1200 run, `SH-README#1` contained both required facts "
+        "(`evidence_hit=True`), but the answer was `NOT FOUND`. The strict system prompt, "
+        "temperature and context formatting are hypotheses, not established causes; no "
+        "controlled prompt/temperature/context ablation has isolated the cause. "
+        "See the [R4 debugging log](../docs/day3_r4_debugging_log.md).",
+        "",
+    ]
+    lines += comment_report()
+    lines += [
         "",
         "## 4. Conclusions",
         "",

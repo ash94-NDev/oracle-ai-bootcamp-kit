@@ -58,7 +58,7 @@ Best measured setup: **hybrid, chunk 1200**, selected by answer accuracy, then r
 | R1 | Yes | Yes | Yes | 24.57 |  |
 | R2 | Yes | Yes | Yes | 16.80 |  |
 | R3 | Yes | Yes | Yes | 18.15 |  |
-| R4 | Yes | No | No | 22.05 | Model returned NOT FOUND despite SH-README#1 hit (see docs/day3_r4_debugging_log.md) |
+| R4 | Yes | No | No | 22.05 | NOT FOUND despite an evidence hit; see R4 investigation below |
 | R5 | Yes | Yes | Yes | 14.03 |  |
 | K1 | Yes | Yes | Yes | 31.72 |  |
 | K2 | Yes | Yes | Yes | 25.26 |  |
@@ -67,9 +67,24 @@ Best measured setup: **hybrid, chunk 1200**, selected by answer accuracy, then r
 | K5 | Yes | Yes | Yes | 33.73 |  |
 | X1 | N/A | Yes | N/A | 16.80 | Expected refusal |
 
+### R4: historical investigation
+
+In the recorded hybrid/1200 run, `SH-README#1` contained both required facts (`evidence_hit=True`), but the answer was `NOT FOUND`. The strict system prompt, temperature and context formatting are hypotheses, not established causes; no controlled prompt/temperature/context ablation has isolated the cause. See the [R4 debugging log](../docs/day3_r4_debugging_log.md).
+
 ## 3. Comment labels
 
-Not evaluated by this document-Q&A script. Run the separate comment-label evaluation before reporting sentiment/theme accuracy or disagreements.
+Saved predictions in [comments_labelled.csv](comments_labelled.csv) compared with [hand labels](../eval/comment_hand_labels.csv):
+
+- Sentiment accuracy: 11/12 (91.7%)
+- Theme accuracy: 11/12 (91.7%)
+- Exact pair agreement: 10/12 (83.3%)
+- Missing predictions: 0/12 (counted as mismatches).
+
+Prompt selection used these same hand labels; the scores are not independent validation.
+
+Examples of disagreements:
+- I love the new on-line documentation.: expected positive / other; predicted positive / service.
+- Could you send an Affinity Card to my mother in France?  Let me know and I'll send you here address.: expected neutral / affinity card; predicted positive / affinity card.
 
 ## 4. Conclusions
 
@@ -80,4 +95,3 @@ Text-match correctness and citation presence do not prove semantic correctness o
 ### Unavailable or failed runs
 
 - bm25, 2000, R4: Ollama returned an ungrounded answer or invalid citations after retry
-- hybrid, 1200, R4: SH-README#1 retrieved (evidence_hit=True), but llama3.2 returned NOT FOUND under strict SYSTEM prompt at temp=0 (answer_correct=False, citation_valid=False)

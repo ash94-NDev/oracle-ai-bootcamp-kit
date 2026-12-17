@@ -13,16 +13,16 @@ On golden question **`R4`** (*"What database version and tool does the SH instal
 
 ---
 
-## Why This Happened (Root Cause)
+## Observations and Untested Hypothesis
 
 1. **Source phrasing vs. question phrasing:**
    * Question `R4` asks directly for a **database version** and a **tool** needed by the `SH` install.
    * `SH-README#1` writes the database requirement as a minimum version range (`"Oracle Database 19c and higher"`) and places the tool inside a Markdown link (`"**Requires [SQLcl](https://oracle.com/sqlcl) command prompt!**"`).
-2. **Strict `r.SYSTEM` prompt rules + `temperature=0` on `llama3.2`:**
+2. **Hypothesis: strict `r.SYSTEM` prompt rules, `temperature=0`, or context formatting may contribute:**
    * `r.SYSTEM` requires the model to answer in a single concise sentence using only supplied context, copy numbers and units/identifiers carefully, cite exact `SOURCE ID`s in square brackets, and reply **exact** `NOT FOUND` if the context does not answer the question.
-   * With deterministic decoding (`temperature=0`), `llama3.2` behaved conservatively when encountering a minimum version range (`19c and higher`) and Markdown link formatting (`[SQLcl](...)`), defaulting to `'NOT FOUND'` rather than synthesizing a single-sentence answer from the bullet points.
-3. **Why we kept `rag.py` and `eval_rag.py` unchanged:**
-   * Leaving the evaluation scripts and `rag.py` untouched preserves reproducibility across your 99 benchmark runs and gives you a clear, honest failure case for your evaluation comparison and demo walkthrough.
+   * The recorded run does not establish which factor caused the refusal. No controlled prompt, temperature, or context-format ablation has isolated the cause; even the model's intermediate response before a possible retry was not saved.
+3. **Benchmark preservation:**
+   * The saved 99-run results are unchanged. Report-generation updates do not alter the retrieval, prompting, or scoring used for those runs.
 
 ---
 

@@ -48,10 +48,27 @@ Oracle_AI_Bootcamp_Kit/
 │   ├── fresher/                   ← completed notebooks 01-04
 │   ├── experienced/               ← complete pipeline + Streamlit app + evaluations
 │   └── reports/                   ← finished data-quality, insights and RAG evaluation reports + dashboard
-└── outputs/                       ← everything the code writes (ignored by Git)
+└── outputs/                       ← generated files (mostly ignored by Git)
 ```
 
 > **Teaching tip:** give learners the kit **without** the `solutions/` folder, and share it after Day 4.
+
+## Experienced Day 3 architecture
+
+```text
+SH README (UTF-8) + FY2026 10-K (HTML/XBRL cleanup)
+        -> overlapping chunks
+        -> BM25 + nomic-embed-text embeddings -> RRF hybrid retrieval
+        -> llama3.2 grounded SYSTEM prompt (temperature=0)
+        -> cited answer or NOT FOUND
+        -> golden-question evaluation across methods and chunk sizes
+
+Customer comments -> deduplicate -> llama3.2 JSON sentiment + theme
+        -> join labels to rows -> affinity-card comparison + hand-label evaluation
+```
+
+Dense vectors are cached in `outputs/`; BM25 is rebuilt in memory. The saved
+RAG evaluation and comment-labelled CSVs are tracked as run artifacts.
 
 ## Quick start
 
@@ -77,8 +94,8 @@ python check_setup.py
 python experienced/01_load_and_checks.py     # builds outputs/sh.duckdb
 python experienced/02_sql_analysis.py
 python experienced/rag.py
-python experienced/eval_rag.py
 python experienced/classify_comments.py
+python experienced/eval_rag.py
 python experienced/assistant.py
 streamlit run experienced/app.py
 ```
@@ -106,11 +123,11 @@ The notebooks and scripts find the `data/` folder on their own, so they work fro
 
 More numbers and expected answers: [`solutions/ANSWER_KEY.md`](solutions/ANSWER_KEY.md).
 
-## No Ollama? Everything still runs
+## No Ollama?
 
 * Notebooks and `rag.py` switch to **search-only mode**: they show the best passages instead of a written answer.
-* `classify_comments.py` falls back to keyword rules.
-* Only question-to-SQL and `eval_assistant.py` really need the model. They print a clear message telling you to start Ollama.
+* `classify_comments.py` raises an error explaining that Ollama or the model is unavailable; it does not use keyword fallback.
+* Question-to-SQL and `eval_assistant.py` also need the model.
 
 ## Publishing to GitHub
 

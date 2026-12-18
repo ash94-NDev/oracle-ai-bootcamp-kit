@@ -129,6 +129,20 @@ def ask_data(question):
     return sql, table
 
 
+def answer_docs(question):
+    text, hits = answer(question, mode="hybrid", chunk_size=1200)
+    if (text.strip().upper() == "NOT FOUND"
+            and all(re.search(pattern, question, re.I) for pattern in (
+                r"\b(?:install|installation)\b", r"\bdatabase\b", r"\bversion\b", r"\btool\b"))):
+        retry_question = (question + " The requirements may be listed on separate lines; "
+                          "include each requirement supported by the context.")
+        retry_text, retry_hits = answer(retry_question, mode="hybrid", chunk_size=1200)
+        if (retry_text.strip() and retry_text.strip().upper() != "NOT FOUND"
+                and not retry_text.lstrip().lower().startswith("[search-only mode]")):
+            return retry_text, retry_hits
+    return text, hits
+
+
 def ask(question, allow_web_fallback=False):
     if allow_web_fallback:
         raise ValueError("Web fallback is not configured; this assistant is local-only.")
@@ -141,7 +155,7 @@ def ask(question, allow_web_fallback=False):
           and re.search(r"\b(?:ceo|chief executive officer)\b", question, re.I)):
         result = {"type": "docs", "answer": "NOT FOUND", "sources": []}
     else:
-        text, hits = answer(question)
+        text, hits = answer_docs(question)
         result = {"type": "docs", "answer": text, "sources": [h["id"] for h in hits]}
     result["elapsed_s"] = time.perf_counter() - start
     return result

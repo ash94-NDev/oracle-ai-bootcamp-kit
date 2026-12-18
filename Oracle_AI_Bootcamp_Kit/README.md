@@ -70,6 +70,115 @@ Customer comments -> deduplicate -> llama3.2 JSON sentiment + theme
 Dense vectors are cached in `outputs/`; BM25 is rebuilt in memory. The saved
 RAG evaluation and comment-labelled CSVs are tracked as run artifacts.
 
+## Experienced Day 4: one assistant
+
+The Day 4 assistant combines the sales database and the document Q&A pipeline behind one question box. The
+implementation is in [`experienced/assistant.py`](experienced/assistant.py), with the Streamlit interface in
+[`experienced/app.py`](experienced/app.py). It is local-only: it does not fall back to web search.
+
+### Architecture
+
+```mermaid
+flowchart LR
+    Q["User question"] --> R["route()<br/>Deterministic keyword rules;<br/>Ollama JSON for ambiguous cases;<br/>default to docs"]
+    R -->|data| SQL["Question to SQL<br/>SELECT or WITH only;<br/>one retry after a guard rejection"]
+    SQL --> DB[("outputs/sh.duckdb<br/>read-only; external access disabled;<br/>configuration locked")]
+    DB --> VIEW["sales_enriched view"]
+    VIEW --> DATA["Fresh cursor; 200-row cap;<br/>NULL aggregate check;<br/>SQL and table"]
+    R -->|docs| RAG["experienced/rag.py<br/>hybrid retrieval;<br/>1,200-character chunks, 200 overlap"]
+    RAG --> DOCS["Grounded answer with citations<br/>or local NOT FOUND refusal"]
+    DATA --> UI["experienced/app.py<br/>Streamlit: path, result, sources/SQL,<br/>elapsed_s and errors"]
+    DOCS --> UI
+```
+
+* **Routing:** `route()` applies deterministic document and sales-metric rules first. For remaining ambiguous
+  cases it requests `{"route": "data"}` or `{"route": "docs"}` from Ollama; an invalid response or unavailable
+  model defaults to `docs`.
+* **Sales path:** the prompt describes the actual `sales_enriched` columns and includes four question-to-SQL
+  examples. The DuckDB connection uses `read_only=True`, `enable_external_access=False`, and
+  `lock_configuration=True`. The SQL guard accepts a single `SELECT` or `WITH` statement, rejects internal
+  semicolons and retries once if the model's response fails that guard. Execution uses a fresh cursor and caps
+  the result at 200 rows. A NULL in a single-row aggregate result is shown as `NOT FOUND: no value`; a valid
+  zero count remains zero.
+* **Document path:** [`experienced/rag.py`](experienced/rag.py) searches the SH README and FY2026 10-K with
+  hybrid retrieval, using 1,200-character chunks with 200 characters of overlap. Answers cite retrieved
+  passage IDs or say `NOT FOUND`. For an installation question asking for both a database version and a tool,
+  the assistant retries an initial refusal with a reminder that requirements can appear on separate lines.
+  If the retry also refuses or is search-only, the original refusal is preserved. The fictional SH CEO question
+  is refused locally.
+* **Interface:** Streamlit shows Ollama connectivity and example questions in the sidebar, the chosen path
+  and `elapsed_s`, and either SQL plus a table or an answer plus source IDs. Errors are displayed rather than
+  presented as answers.
+
+### Run locally from the repository root
+
+In PowerShell, start with the repository root shown below. Ensure that the experienced requirements are
+installed for `D:\Anaconda\python.exe`, Ollama is running with `llama3.2` and `nomic-embed-text` available,
+and `outputs\sh.duckdb` exists. If the database is missing, the Day 1 loader command below creates it; the
+loader rebuilds tables and views, so do not run it over a database you need to preserve.
+
+```powershell
+Set-Location 'C:\Users\PC\Documents\GitHub\Bootcamp-Project2\microservice-hotel-management'
+Set-Location .\Oracle_AI_Bootcamp_Kit
+
+# Only if outputs\sh.duckdb is missing:
+& 'D:\Anaconda\python.exe' -B experienced\01_load_and_checks.py
+
+# Run all 15 questions once and write outputs\assistant_eval.csv:
+& 'D:\Anaconda\python.exe' -B -u experienced\eval_assistant.py
+
+# Start the Streamlit UI:
+& 'D:\Anaconda\python.exe' -B -m streamlit run experienced\app.py
+```
+
+The evaluation overwrites `outputs\assistant_eval.csv` as it progresses. Generated files under `outputs/`
+are mostly Git-ignored and may need to be recreated on another machine.
+
+### Evaluation summary
+
+The saved local run in [`outputs/assistant_eval.csv`](outputs/assistant_eval.csv) used the 15 rows in
+[`eval/assistant_test_questions.csv`](eval/assistant_test_questions.csv): eight data questions, six document
+questions, and one question requiring refusal.
+
+| Measure | Saved result |
+|---|---|
+| Overall score | **15/15** |
+| Route accuracy | **15/15** |
+| Response time | `elapsed_s` logged per question |
+| R4: SH installation requirements | Oracle Database **19c or higher** and **SQLcl** `[SH-README#1]` |
+| X1: CEO of the fictional SH company | **`NOT FOUND`** |
+
+The CSV records the expected and actual routes, expected answer, output summary, pass/fail, failure reason,
+and elapsed time. The evaluator checks expected answer substrings case-insensitively and checks the refusal
+as an exact `NOT FOUND`; it is not a semantic or citation-quality grader. These results describe this run,
+not a guarantee that every model response or future question will be correct.
+
+### Three iterations
+
+1. **Initial run: 8/15 correct, 8/15 routes.** All eight data questions passed. All seven document/refusal
+   questions (`R1`, `R4`, `K1`, `K2`, `K3`, `K5`, and `X1`) were routed to `data`. Several generated
+   responses were prose or multiple statements and were rejected by the SQL guard. `K1` instead ran a sales
+   aggregate for 2026 and returned NULL, which was not an answer to the Oracle annual-report question.
+2. **Routing and SQL checkpoint: 14/15 correct, 15/15 routes (`df9f5dc`).** Added explicit `docs` and
+   `data` routing examples and deterministic rules, with `docs` as the ambiguous/unavailable-model default.
+   Added one retry after a single-query guard rejection, visible handling of NULL aggregate results, and a
+   local `NOT FOUND` refusal for X1. Only R4 remained: the document answer abstained despite retrieved evidence.
+3. **Document-path follow-up: 15/15 correct, 15/15 routes.** Aligned the assistant's document call with the
+   Day 3 hybrid, chunk-1,200 retrieval setup and added the focused retry for an initial installation-requirements
+   refusal. R4 returned Oracle Database 19c or higher and SQLcl with `[SH-README#1]`; X1 remained `NOT FOUND`.
+
+### Failure modes and fixes
+
+1. **Router bias toward `data`:** schema and Oracle Corporation questions were mistaken for sales questions.
+   Document-first keywords, sales-metric rules, contrasting JSON examples and a `docs` default keep those
+   paths distinct.
+2. **Prose or multiple statements instead of SQL:** the model sometimes returned an explanation or echoed several
+   examples. The guard rejects those responses and requests exactly one SQL-only `SELECT`/`WITH` statement once
+   more; a second invalid response is surfaced as an error.
+3. **Missing values and false RAG abstention:** a NULL aggregate is now displayed as an unanswered value rather
+   than a result. Separately, R4's source contained both installation requirements, but the model refused; the
+   focused, grounded document retry recovered the cited answer without changing X1's local refusal.
+
 ## Quick start
 
 ```bash

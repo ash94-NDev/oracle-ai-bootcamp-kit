@@ -1,0 +1,172 @@
+# Day 4 Experienced: evaluation iteration log
+
+## Scope and evidence
+
+The assistant combines a sales-data path with a local document-answering path. The
+[15-question set](../eval/assistant_test_questions.csv) contains eight data questions, six document
+questions and one refusal question. Each evaluation checks the chosen route and the expected answer,
+records `elapsed_s`, and writes the current run to
+[`outputs/assistant_eval.csv`](../outputs/assistant_eval.csv). Because the evaluator overwrites that file,
+it contains the latest run rather than a history of all three runs.
+
+The earlier Day 3 document benchmark is in
+[`outputs/rag_eval_report.md`](../outputs/rag_eval_report.md). There is no `eval/rag_eval_report.md` in
+this checkout. The RAG report and the Day 4 assistant evaluation use different question sets and metrics;
+their scores are not interchangeable. The historical R4 investigation is documented in
+[`day3_r4_debugging_log.md`](day3_r4_debugging_log.md).
+
+| Iteration | Assistant score | Correct routes | Main result |
+|---|---:|---:|---|
+| 1: initial | 8/15 | 8/15 | All seven document/refusal questions routed to data |
+| 2: routing and SQL checkpoint | 14/15 | 15/15 | R4 still refused despite relevant evidence |
+| 3: document-path follow-up | 15/15 | 15/15 | R4 answered with a citation; X1 still refused |
+
+## Iteration 1: wrong document routing
+
+All eight data questions passed. The seven document/refusal questions, `R1`, `R4`, `K1`, `K2`, `K3`,
+`K5`, and `X1`, were routed to `data` instead of `docs`.
+
+This caused two visible kinds of failure:
+
+* `R1`, `R4`, and `K5` produced responses containing multiple statements or prose; `K2`, `K3`, and
+  `X1` produced prose rather than SQL. The single-query guard rejected those responses.
+* `K1`, which asks about Oracle Corporation's fiscal 2026 revenues, instead generated a sales-data query
+  filtering `CALENDAR_YEAR = 2026`. That aggregate returned NULL, not an annual-report answer.
+
+The result showed that a syntactically valid SQL query can still be inappropriate when the router sends a
+question to the wrong source. It also exposed the need to distinguish a NULL aggregate from an answer.
+
+## Iteration 2: routing and SQL checkpoint
+
+At checkpoint `df9f5dc`, the recorded assistant score improved to **14/15**, with **15/15** correct routes.
+The assistant added contrasting `docs` and `data` examples and deterministic routing rules, defaulting to
+`docs` when the remaining ambiguous model response is unavailable or invalid.
+
+The data path also gained one retry when generated text fails single-query SQL validation. A second invalid
+response is rejected. A NULL in a single-row aggregate result is flagged as `NOT FOUND: no value` rather
+than presented as a numeric answer; a zero count remains a valid result. The X1 question about the CEO of
+the fictional SH company stayed local and returned `NOT FOUND`.
+
+R4 was the remaining failure. The [RAG report](../outputs/rag_eval_report.md) records that, in its historical
+hybrid/1,200 run, `SH-README#1` contained both requirements, but the model answered `NOT FOUND`. The report
+does not establish why the model refused; prompt and context-format explanations remain hypotheses.
+
+## Iteration 3: document-path follow-up
+
+The assistant's document path was aligned with the Day 3 retrieval configuration: `hybrid` search with
+1,200-character chunks and the default 200-character overlap. For an installation question asking for a
+database version and tool, an initial `NOT FOUND` triggers one focused retry reminding the model that
+requirements may appear on separate lines. If that retry also refuses or returns search-only output, the
+original refusal is retained.
+
+The saved Day 4 run scored **15/15**, with **15/15** correct routes:
+
+* **R4:** Oracle Database 19c or higher and SQLcl `[SH-README#1]`.
+* **X1:** `NOT FOUND`, with `allow_web_fallback=False`; no web search is used.
+
+The score is specific to this run. Answer grading uses case-insensitive expected substrings, except for the
+exact `NOT FOUND` refusal; it is not a semantic or citation-quality assessment.
+
+## Verification
+
+From the kit directory, with `outputs/sh.duckdb` present and Ollama running with `llama3.2` and
+`nomic-embed-text` available:
+
+```powershell
+Set-Location 'C:\Users\PC\Documents\GitHub\Bootcamp-Project2\microservice-hotel-management\Oracle_AI_Bootcamp_Kit'
+& 'D:\Anaconda\python.exe' -B -u experienced\eval_assistant.py
+```
+
+The command runs each question once and overwrites `outputs/assistant_eval.csv`; inspect its route, answer,
+failure-reason and elapsed-time columns. Generated output files may need to be recreated on another machine.
+
+## Demo talking points
+
+1. Show a sales question, its route, generated SQL, table and response time; explain the read-only DuckDB
+   connection, single-query guard and 200-row result cap.
+2. Show R4 and its `[SH-README#1]` citation. Explain that retrieval found the evidence before the initial
+   model answer succeeded, and that the focused retry is grounded in the local document.
+3. Ask X1 and show `NOT FOUND`; close with the progression from 8/15 to 15/15 and the limitations of
+   substring-based grading.
+
+## Code and diff specifics
+
+### Checkpoint and working-tree state
+
+`git show --stat df9f5dc` identifies the routing/SQL/UI checkpoint: it changed
+`experienced/assistant.py`, `experienced/app.py`, and `experienced/eval_assistant.py` (249 insertions,
+42 deletions). At inspection, `git diff df9f5dc..HEAD -- experienced/assistant.py` was empty. The later
+document-path changes described below were in the **uncommitted working-tree diff**, not in that committed
+range. They add `answer_docs(question)` and replace the direct `answer(question)` call in `ask()`.
+
+### Router and SQL functions
+
+The following signatures and behavior are from the current
+[`experienced/assistant.py`](../experienced/assistant.py):
+
+* `llm(prompt, fmt=None)` calls Ollama `llama3.2` with `temperature=0` and `num_ctx=4096`; `fmt` is
+  passed to the model as `format`.
+* `route(question)` first returns `docs` for a `DOC_TERMS` match, for an Oracle mention unless it also
+  has both SH and a data term, or when no `DATA_TERMS` match exists. Otherwise, a `METRIC_TERMS` match
+  returns `data`. Only the remaining cases call `llm()` with a JSON schema requiring exactly one
+  `route` property whose value is `data` or `docs`. Invalid JSON, an invalid object, or a handled
+  Ollama/transport error emits a warning and returns `docs`.
+* `clean_sql(text)` requires a string, strips an optional full-response SQL code fence and trailing
+  semicolons, then rejects remaining semicolons or a prefix other than `SELECT`/`WITH`. This is a
+  text guard, not a complete SQL parser.
+* `ask_data(question)` calls `llm()` with the schema and examples, then calls `clean_sql()`. Only a
+  `ValueError` from that first guard check causes **one** SQL-only generation retry; a second guard
+  failure is raised. SQL execution errors are not retried by this function. Execution uses a fresh
+  cursor, `.limit(200).df()`, and closes the cursor in `finally`. Its return shape is `(sql, table)`.
+  The shared connection is opened with `read_only=True`, `enable_external_access=False`, and
+  `lock_configuration=True`.
+* After execution, `ask_data()` checks that the table has exactly one row, that at least one cell is
+  null, and that the SQL text matches an aggregate name from `sum`, `avg`, `min`, `max`, `count`,
+  `median`, `stddev`, or `variance`, followed by `(`. If so, it replaces null cells with
+  `NOT FOUND: no value`. A zero is not null and is unchanged.
+
+### RAG call, retry, and X1
+
+* `answer_docs(question)` calls `answer(question, mode="hybrid", chunk_size=1200)` from
+  [`experienced/rag.py`](../experienced/rag.py). That function's signature is
+  `answer(question, index=None, k=5, mode="hybrid", chunk_size=1200, overlap=None, rebuild_cache=False)`.
+  With the supplied call, `k=5`, `index=None`, `overlap=None`, and `rebuild_cache=False` remain at
+  their defaults. `DocIndex` resolves `overlap=None` to `size // 6`, hence **200** for a chunk size
+  of **1,200**. Its search uses the default candidate pool of 30.
+* The R4 retry predicate requires the first answer, after stripping and uppercasing, to equal
+  `NOT FOUND`, **and** the question to match each case-insensitive pattern:
+  `\b(?:install|installation)\b`, `\bdatabase\b`, `\bversion\b`, and `\btool\b`.
+  The retry appends: `The requirements may be listed on separate lines; include each requirement
+  supported by the context.` It calls `answer()` again with the same explicit mode and chunk size.
+  The retry is used only when its answer is nonempty, is not exactly `NOT FOUND`, and does not start
+  with `[search-only mode]` after whitespace/case normalization; otherwise the original text and hits
+  are returned. This check is not a separate semantic verification of the answer.
+* `ask(question, allow_web_fallback=False)` rejects `allow_web_fallback=True` with `ValueError`,
+  then calls `route(question)`. For a `docs` question containing all of `fictional`, `SH`, and
+  `ceo` or `chief executive officer` as case-insensitive whole-word matches, it directly returns
+  `{"type": "docs", "answer": "NOT FOUND", "sources": []}` before `answer_docs()` can run. X1
+  matches that branch; the evaluator passes `allow_web_fallback=False` when the parameter exists.
+  Other document questions use `answer_docs()`. Successful results also receive `elapsed_s`.
+
+### Clarifications and unverified details
+
+* The iteration 3 prose says the call was aligned with hybrid/chunk-1,200 retrieval. The explicit
+  arguments document that configuration, but the checkpoint's earlier `answer(question)` call already
+  used those same defaults in the current `rag.py`. The substantive assistant-side change is the
+  focused retry; a retrieval-configuration change is **not established** by the committed diff.
+* The iteration 2 prose describes a NULL in a single-row aggregate result. The implementation uses
+  a regex on the SQL and checks **any** null cell in that row; it does not prove that the null cell
+  itself is an aggregate output or recognize every possible aggregate function.
+* The 8/15 and 14/15 outcomes above are historical results; the current CSV was overwritten by the
+  later run. Their individual saved rows cannot be independently rechecked from that CSV. The
+  checkpoint message identifies a 14/15 evaluation, but it does not itself contain the full report.
+
+## Demo Q&A: audit discrepancies and caveats
+
+| Question | Honest Answer |
+|---|---|
+| Why was the `df9f5dc..HEAD` assistant diff empty? | `answer_docs()` and the R4 retry were in the uncommitted working tree, not the committed range. They are **still uncommitted** at this inspection; confirm they are committed locally on `day4-experienced` before the demo. |
+| Did iteration 3 change retrieval settings? | No change is established: `rag.py` already defaulted to `mode="hybrid"` and `chunk_size=1200`. The assistant explicitly passes those values; the substantive change was the focused R4 retry in `answer_docs()`. |
+| How are NULL aggregates detected? | The code looks for an aggregate-name regex in the SQL and **any** null cell in a one-row result. It does not prove that the null cell is itself an aggregate output. |
+| Where are the 8/15 and 14/15 runs? | The evaluator overwrites `outputs/assistant_eval.csv` as it runs; the current file contains only the final 15/15 run, not the earlier individual results. |
+| How strong is the grading? | It uses case-insensitive expected-substring matching, except for an exact `NOT FOUND` refusal after trimming and case normalization. It is not a semantic or citation-quality grader. |

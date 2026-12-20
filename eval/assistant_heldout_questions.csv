@@ -1,0 +1,13 @@
+id,question,route,expected,source_note
+H1,What command-line SQL utility is explicitly required for the supplied sample schema?,docs,SQLcl,SH README dependencies and requirements section line about SQLcl.
+H2,At what Oracle database release or newer must the SH schema be installed?,docs,19c,SH README dependencies and requirements section line: Oracle Database 19c and higher.
+H3,Which database release and SQL client are both specified for installing the sample schema?,docs,19c|SQLcl,SH README dependencies and requirements section: Oracle Database 19c and higher; SQLcl.
+H4,What script resources and privileged-account roles are needed to create a fresh SH schema?,docs,sh_install.sql|sh_create.sql|sh_populate.sql|SYSTEM|ADMIN,SH README dependencies and requirements: access to sh_install.sql sh_create.sql sh_populate.sql and privileged rights as SYSTEM or ADMIN.
+H5,"As of May 31, 2026, how many full-time employees did Oracle have, and how were they split between the United States and internationally?",docs,"141,000|49,000|92,000","Oracle FY2026 10-K workforce section near cleaned text: approximately 141,000; 49,000 U.S.; 92,000 international."
+H6,What percentage of Oracle total revenues came from cloud in fiscal 2026 and 2025?,docs,51%|43%,Oracle FY2026 10-K cloud revenue section: cloud revenues represented 51% in fiscal 2026 and 43% in fiscal 2025.
+H7,What address and city are listed for Oracle's principal executive offices?,docs,2300 Oracle Way|Austin,Oracle FY2026 10-K cover section: 2300 Oracle Way Austin Texas.
+H8,Who leads the executive team of the fictional Northwind sales division?,docs,NOT_FOUND,Neither the SH README nor the Oracle FY2026 10-K contains a Northwind sales division or its executive leader.
+H9,What is the employee count of the fictional Westwind company used in the SH dataset?,docs,NOT_FOUND,Neither supplied document defines a fictional Westwind company or employee count.
+H10,What weather conditions were recorded at Oracle headquarters on June 1 2026?,docs,NOT_FOUND,The supplied documents contain no headquarters weather observations.
+H11,How many sales rows are from calendar year 2021?,data,232646,Direct DuckDB query: SELECT COUNT(*) FROM sales_enriched WHERE CALENDAR_YEAR=2021.
+H12,What was total amount sold in calendar year 2021?,data,23765506.62,Direct DuckDB query: SELECT SUM(amount_sold) FROM sales_enriched WHERE CALENDAR_YEAR=2021.

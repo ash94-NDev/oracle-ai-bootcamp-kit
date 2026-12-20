@@ -126,9 +126,7 @@ flowchart TD
     APP --> ASK["assistant.ask(question, allow_web_fallback=False)"]
 
     ASK -->|True| WF["Web fallback guard\nraise ValueError"]
-    ASK -->|False| X1{"Exact local X1 refusal pattern?"}
-    X1 -->|Yes| REFUSE["type=docs\nanswer=NOT FOUND\nsources=[]"]
-    X1 -->|No| ROUTE["assistant.route(question)"]
+    ASK -->|False| ROUTE["assistant.route(question)"]
 
     ROUTE -->|data| SQL["ask_data(question)"]
     ROUTE -->|docs| DOC["answer_docs(question)"]
@@ -149,28 +147,26 @@ flowchart TD
     CHAT --> CITES{"Exact citations and numbers valid?"}
     CITES -->|Yes| DOCRESULT["type=docs\nanswer + sources"]
     CITES -->|NOT FOUND| DOCRESULT
-    CITES -->|Invalid| RETRYANS["One grounding retry"]
+    CITES -->|Invalid citation or number| RETRYANS["One citation/number correction"]
     RETRYANS --> CITES
+    CITES -->|Malformed refusal or uncited, unnumbered answer| DOCERROR["Raise ValueError"]
 
     DATARESULT --> APP
     NF --> APP
     DOCRESULT --> APP
-    REFUSE --> APP
     WF --> APP
 ```
 
 ### Request lifecycle for `ask()`
 
-The exact guard order is important: routing and refusal checks happen before data or document retrieval.
+The exact guard order is important: the web-fallback guard precedes routing; document refusal is produced after retrieval.
 
 ```mermaid
 flowchart TD
     START["ask(question, allow_web_fallback=False)"] --> FALLBACK{"allow_web_fallback=True?"}
     FALLBACK -->|Yes| STOP["Fail immediately\nraise ValueError"]
     FALLBACK -->|No| STARTTIME["Start elapsed timer"]
-    STARTTIME --> X1{"fictional + SH + CEO terms?"}
-    X1 -->|Yes| RETURNX1["Return docs/NOT FOUND/sources=[]"]
-    X1 -->|No| ROUTE["route(question)"]
+    STARTTIME --> ROUTE["route(question)"]
 
     ROUTE --> DATAPATH{"route == data?"}
     DATAPATH -->|Yes| LLMSQL["ask_data(question)\ngenerate SQL"]
@@ -183,16 +179,9 @@ flowchart TD
 
     DATAPATH -->|No| DOCS["answer_docs(question)"]
     DOCS --> RAGANSWER["Hybrid RAG, 5 passages"]
-    RAGANSWER --> R4{"Initial answer exactly NOT FOUND\nand R4 install patterns match?"}
-    R4 -->|Yes| R4RETRY["Retry with separate-lines requirement reminder"]
-    R4 -->|No| DOCRESULT["Return first answer and passages"]
-    R4RETRY --> RETRYCHECK{"Retry non-empty, not NOT FOUND,\nand not search-only?"}
-    RETRYCHECK -->|Yes| DOCRESULT2["Use retry answer and retry hits"]
-    RETRYCHECK -->|No| DOCRESULT
+    RAGANSWER --> DOCRESULT["Return answer and original passages\nNOT FOUND is final"]
     DOCRESULT --> DOCRETURN["Return type=docs, answer, sources, elapsed_s"]
-    DOCRESULT2 --> DOCRETURN
 
-    RETURNX1 --> END["elapsed_s is added to this local result"]
 ```
 
 This flowchart distinguishes refusal, error, and fallback states:
@@ -398,8 +387,8 @@ The RAG evaluator requires Ollama for embedding and chat runs but has BM25/searc
 - SQL validation and one retry.
 - A read-only, externally disconnected DuckDB connection.
 - The local RAG answer path.
-- An R4-specific local retry for a document refusal.
-- An X1 local refusal that cannot fall through to web search.
+- A final `NOT FOUND` refusal retaining retrieved sources; no retry for that response.
+- Normal RAG grounding and refusal for unsupported X1-style questions.
 - A Streamlit interface.
 - A 15-question evaluation harness.
 
@@ -408,7 +397,7 @@ The RAG evaluator requires Ollama for embedding and chat runs but has BM25/searc
 - A `docs` default reduces the risk of an ambiguous question querying the sales database incorrectly.
 - SQL validation prevents prose or multiple SQL statements from reaching the database.
 - A read-only connection and locked configuration reduce database risk.
-- `NOT FOUND` and empty sources make a refusal explicit.
+- `NOT FOUND` makes a refusal explicit; retrieved source IDs may still be returned.
 - Keeping fallback disabled preserves the offline baseline.
 
 **Verified iteration history**
@@ -420,6 +409,12 @@ The repository's Day 4 iteration log records:
 | Initial | 8/15 | 8/15 | Seven document/refusal questions routed to data |
 | Routing and SQL checkpoint `df9f5dc` | 14/15 | 15/15 | R4 remained the only content failure |
 | Document-path follow-up | 15/15 | 15/15 | R4 recovered; X1 remained refused |
+| Patches removed/generalized | 15/15 | 15/15 | R4/X1-specific checks removed; generic grounding retained the dev score |
+| Refusal retry removed | 15/15 | 15/15 | `NOT FOUND` is final |
+
+Current held-out result: 11/12 automatically with 12/12 routes; the prior manual review remains 11 full yes plus 1 partial because no answers changed. H4 was the partial case.
+
+In historical one-run ablations, the new prompt with and without retry scored 15/15; the old prompt with retry scored 14/15, all with 15/15 routes. R4 passed without retry under the new prompt and failed with an incomplete accepted retry under the old prompt; the comparison suggests, but does not prove, a prompt contribution. X1 passed all variants, so its cause is not isolated. The previous dev run attempted one retry and accepted none; held-out attempted three and accepted none. The held-out set was written by the same agent as the code changes and graded by substrings. Dev prompts include exact or near-exact dev questions. See [patch history](TARGETED_PATCHES_HISTORY.md) for commands and the H5 regrade.
 
 The CSV that remains in `outputs/` is the latest run, not a history of all iterations.
 
@@ -428,6 +423,7 @@ The CSV that remains in `outputs/` is the latest run, not a history of all itera
 ```powershell
 Set-Location 'C:\Users\PC\Documents\GitHub\Bootcamp-Project2\microservice-hotel-management\Oracle_AI_Bootcamp_Kit'
 & 'D:\Anaconda\python.exe' -B -u experienced\eval_assistant.py
+& 'D:\Anaconda\python.exe' -B -u experienced\eval_assistant.py --questions assistant_heldout_questions.csv --out assistant_heldout_eval.csv
 ```
 
 The current saved run is recorded as 15/15 overall and 15/15 routes.
@@ -556,7 +552,8 @@ Each hit is a dictionary with:
 - A stale or unreadable cache is rebuilt.
 - Ollama embedding failures fall back to BM25.
 - Ollama chat failures fall back to the best BM25 passage.
-- Ungrounded answer text or invalid citations trigger one retry.
+- Invalid citations or unsupported numbers may trigger one correction attempt; output containing `NOT FOUND` never does.
+- A non-exact refusal or an uncited, unnumbered answer raises `ValueError` without correction.
 - A final ungrounded response raises `ValueError`.
 
 ### `experienced/classify_comments.py`
@@ -731,7 +728,7 @@ or:
 
 **Purpose**
 
-Coordinate routing, SQL generation, RAG answers, local X1 refusal, and elapsed timing.
+Coordinate routing, SQL generation, RAG answers, unsupported-document refusal through RAG, and elapsed timing.
 
 **Key entry point**
 
@@ -745,7 +742,7 @@ ask(question, allow_web_fallback=False)
 - `route(question)`: applies deterministic document and sales rules, requests JSON for ambiguous cases, and falls back to `docs`.
 - `clean_sql(text)`: requires text beginning with `SELECT` or `WITH`, strips an optional SQL fence and trailing semicolon, and rejects internal semicolons.
 - `ask_data(question)`: generates SQL, guards it, executes it with a fresh cursor, limits results to 200 rows, and converts a single-row aggregate NULL to `NOT FOUND: no value`.
-- `answer_docs(question)`: calls the local RAG system and applies the R4 retry.
+- `answer_docs(question)`: calls local RAG once and returns its answer and hits; `NOT FOUND` is final.
 - `ask(...)`: enforces the top-level guard order and returns the final dictionary.
 
 **Top-level result keys**
@@ -768,7 +765,7 @@ Docs:
 - Invalid JSON or Ollama route failures emit a warning and route to `docs`.
 - A data SQL guard failure triggers one retry, not an infinite loop.
 - SQL execution errors are not automatically retried.
-- X1 is refused locally before RAG runs.
+- Unsupported X1-style questions follow the normal docs path; refusal depends on model grounding and is not guaranteed.
 - RAG chat and embedding failures are handled inside `rag.py`.
 
 ### `experienced/test_eval_rag.py`
@@ -802,14 +799,14 @@ Python `unittest`, pandas, and `unittest.mock.patch`.
 | Wrong SQL from Oracle annual-report questions | Oracle Corporation revenue questions were interpreted as sales from a year | Iteration log: K1 generated 2026 sales SQL and returned NULL | Improved routing before SQL generation and preserved `docs` for Oracle 10-K questions |
 | Model returned SQL prose or multiple statements | Free-form generation did not guarantee a single executable statement | Iteration 1 rejected R1/R4/K5-style responses | Added `clean_sql`, a one-time SQL-only retry, and clear second-failure exceptions |
 | NULL aggregate could look like an answer | SQL `SUM`/other aggregates can return no numeric value | Iteration log and `ask_data()` implementation | For exactly one row containing a null and an aggregate-name match, return `NOT FOUND: no value` |
-| R4 refused despite retrieved evidence | The generation layer's refusal occurred after successful retrieval; no ablation established the cause | `outputs/rag_eval_report.md`, `docs/day3_r4_debugging_log.md` | Added a focused R4 retry reminding the model that requirements may appear on separate lines |
-| X1 could be answered inaccurately from the web or corpus | A fictional CEO is not supported by the SH data and should not be invented | X1 golden and assistant implementation | Refuse locally before RAG |
+| R4 refused despite retrieved evidence | The generation layer refused after successful retrieval; the cause is not proven | `outputs/rag_eval_report.md`, `docs/day3_r4_debugging_log.md` | The stricter grounding prompt may have helped; refusals are final |
+| Unsupported X1-style questions could be invented | The old literal fictional/SH/CEO branch bypassed evidence | X1 golden and old `assistant.py` patch | Removed the literal check; unsupported questions now go through normal RAG grounding and citation validation |
 | Web fallback could be accidentally enabled | `allow_web_fallback=True` needs a real implementation | Current `assistant.ask()` guard | It raises `ValueError`; no live fallback call is made |
 | No key-to-web-search bridge | The prompt supplied no verified endpoint or result schema; no provider helper exists in the kit | Repo search and current source | Do not connect the local IT Ops Azure client; it is separate and does not expose web search |
 | Dense embeddings unavailable offline or on a machine | Ollama or the embedding model may be absent | `rag.py` catches Ollama transport errors | BM25 remains usable and the RAG evaluator records fallback |
 | Chat unavailable | Ollama chat may be offline or missing `llama3.2` | `rag.py` catches chat transport errors | Return the best BM25 passage with a search-only prefix |
 | Embedding cache stale or corrupt | Documents or chunk parameters change; cache files can be invalid | `DocIndex` cache signature and validation | Rebuild and write a temporary `.npz`, validate fields, then atomically replace |
-| Ungrounded answer or invented numbers | A model answer can cite unavailable IDs or state numbers absent from cited text | `rag.answer()` validation logic | Compare used source IDs and numbers, retry once, or raise `ValueError` |
+| Ungrounded answer or invented numbers | A model answer can cite unavailable IDs or state numbers absent from cited text | `rag.answer()` validation logic | Correct invalid citations or numbers once, or raise `ValueError`; never retry output containing `NOT FOUND` |
 | BM25 misses semantic wording | Exact keywords do not always represent meaning | Saved RAG report: embedding/hybrid differences | Use embedding retrieval or hybrid RRF |
 | Embedding-only retrieval underperforms on identifiers | Dense embeddings can miss exact terms and identifiers | Saved hybrid 1,200 result: 10/10 retrieval hit | Default the application to hybrid |
 | Report could be overwritten by missing-label errors | Comment-label files are optional generated inputs | `test_eval_rag.py` | Preserve previous report and add a stale-warning notice |
@@ -934,9 +931,9 @@ To rebuild the embedding cache:
 3. **The SQL guard is syntax-oriented.** It rejects semicolons and requires a SELECT/WITH prefix, but it is not a complete SQL parser or authorization engine.
 4. **SQL execution uses a table-only scope by convention.** The connection is read-only and external access is disabled, but the guard is still text-based.
 5. **The 200-row cap is UI safety.** It does not guarantee a semantically complete answer.
-6. **The R4 retry is question-specific.** It is evidence-targeted, not a general RAG abstention solver.
+6. **`NOT FOUND` is final.** A separate citation/number correction never retries output containing those words and does not prove semantic grounding or identify every possible natural-language refusal.
 7. **The comment comparison is not causal.** It describes affinity-card versus other surveyed rows only.
-8. **The golden sets are small.** They are suitable for regression checks, not generalization claims.
+8. **The golden and held-out sets are small.** They are suitable for regression checks, not broad generalization claims.
 9. **The evaluator overwrites CSV output.** Historical 8/15 and 14/15 rows cannot be reconstructed from the latest CSV.
 10. **No independent semantic grader is present.** Substrings, numeric checks, route values, and citation presence are measurable but limited.
 

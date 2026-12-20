@@ -38,10 +38,10 @@ Oracle_AI_Bootcamp_Kit/
 ├── requirements-fresher.txt / requirements-experienced.txt
 ├── data/oracle_sh/                ← 9 CSV files · READ-ONLY
 ├── docs/                          ← the two Oracle documents
-├── eval/                          ← golden questions + hand labels used for grading
+├── eval/                          ← golden, assistant, and held-out questions + hand labels used for grading
 ├── course/                        ← brief, data dictionary, report templates, rubric
 ├── fresher/                       ← 🌱 STARTER notebooks 01-04 (with TODO cells)
-├── experienced/                   ← 🚀 STARTER scripts (with TODO lists)
+├── experienced/                   ← 🚀 scripts, including the experienced deck/history notes
 ├── solutions/                     ← 🔑 instructor solutions
 │   ├── SOLUTION_GUIDE.md          ← the solution idea, day by day, for both tracks
 │   ├── ANSWER_KEY.md              ← every number and expected answer
@@ -86,7 +86,7 @@ flowchart LR
     DB --> VIEW["sales_enriched view"]
     VIEW --> DATA["Fresh cursor; 200-row cap;<br/>NULL aggregate check;<br/>SQL and table"]
     R -->|docs| RAG["experienced/rag.py<br/>hybrid retrieval;<br/>1,200-character chunks, 200 overlap"]
-    RAG --> DOCS["Grounded answer with citations<br/>or local NOT FOUND refusal"]
+    RAG --> DOCS["Grounded answer with citations<br/>or final NOT FOUND refusal"]
     DATA --> UI["experienced/app.py<br/>Streamlit: path, result, sources/SQL,<br/>elapsed_s and errors"]
     DOCS --> UI
 ```
@@ -102,10 +102,10 @@ flowchart LR
   zero count remains zero.
 * **Document path:** [`experienced/rag.py`](experienced/rag.py) searches the SH README and FY2026 10-K with
   hybrid retrieval, using 1,200-character chunks with 200 characters of overlap. Answers cite retrieved
-  passage IDs or say `NOT FOUND`. For an installation question asking for both a database version and a tool,
-  the assistant retries an initial refusal with a reminder that requirements can appear on separate lines.
-  If the retry also refuses or is search-only, the original refusal is preserved. The fictional SH CEO question
-  is refused locally.
+  passage IDs or say `NOT FOUND`; that refusal is final and retains the retrieved IDs. The separate RAG
+  correction attempt is limited to invalid citations or unsupported numbers and never runs on an output
+  containing `NOT FOUND` (case-insensitive).
+  Unsupported questions follow normal RAG grounding rather than a literal CEO check; refusal is model-dependent.
 * **Interface:** Streamlit shows Ollama connectivity and example questions in the sidebar, the chosen path
   and `elapsed_s`, and either SQL plus a table or an answer plus source IDs. Errors are displayed rather than
   presented as answers.
@@ -127,6 +127,9 @@ Set-Location .\Oracle_AI_Bootcamp_Kit
 # Run all 15 questions once and write outputs\assistant_eval.csv:
 & 'D:\Anaconda\python.exe' -B -u experienced\eval_assistant.py
 
+# Run the held-out questions once and write outputs\assistant_heldout_eval.csv:
+& 'D:\Anaconda\python.exe' -B -u experienced\eval_assistant.py --questions assistant_heldout_questions.csv --out assistant_heldout_eval.csv
+
 # Start the Streamlit UI:
 & 'D:\Anaconda\python.exe' -B -m streamlit run experienced\app.py
 ```
@@ -146,14 +149,17 @@ questions, and one question requiring refusal.
 | Route accuracy | **15/15** |
 | Response time | `elapsed_s` logged per question |
 | R4: SH installation requirements | Oracle Database **19c or higher** and **SQLcl** `[SH-README#1]` |
-| X1: CEO of the fictional SH company | **`NOT FOUND`** |
+| X1: unsupported fictional-company/CEO question | **`NOT FOUND`** through normal grounded RAG |
+| Held-out automatic / routes | **11/12** / **12/12**; manual review: 11 full yes + 1 partial |
 
 The CSV records the expected and actual routes, expected answer, output summary, pass/fail, failure reason,
 and elapsed time. The evaluator checks expected answer substrings case-insensitively and checks the refusal
 as an exact `NOT FOUND`; it is not a semantic or citation-quality grader. These results describe this run,
-not a guarantee that every model response or future question will be correct.
+not a guarantee that every model response or future question will be correct. The dev prompts contain exact or near-exact examples from the dev set.
 
-### Three iterations
+Historical one-run ablations: new prompt with retry 15/15, without retry 15/15, old prompt with retry 14/15; all routes 15/15. R4 passed without retry in the first two but failed after an accepted incomplete retry with the old prompt. This suggests a prompt contribution, not proven causation; X1 passed all variants, so its cause is not isolated. In the previous dev run one retry was attempted and none accepted; the previous held-out run attempted three and accepted none. The 12-case held-out set was written by the same agent that changed the code and graded by substrings; it is not independent evaluation. Details and commands: [patch history](experienced/TARGETED_PATCHES_HISTORY.md).
+
+### Iterations (1–4 historical)
 
 1. **Initial run: 8/15 correct, 8/15 routes.** All eight data questions passed. All seven document/refusal
    questions (`R1`, `R4`, `K1`, `K2`, `K3`, `K5`, and `X1`) were routed to `data`. Several generated
@@ -166,6 +172,12 @@ not a guarantee that every model response or future question will be correct.
 3. **Document-path follow-up: 15/15 correct, 15/15 routes.** Aligned the assistant's document call with the
    Day 3 hybrid, chunk-1,200 retrieval setup and added the focused retry for an initial installation-requirements
    refusal. R4 returned Oracle Database 19c or higher and SQLcl with `[SH-README#1]`; X1 remained `NOT FOUND`.
+4. **Patches removed/generalized: 15/15 correct, 15/15 routes.** The R4 install-word gate and X1 literal
+   refusal were replaced by generic `NOT FOUND` document retry and normal RAG grounding. This run again scored
+   15/15. A fixed held-out set of 12 questions scored 11/12 automatically in both the new and old-patched
+   configurations; manual review was 11 full yes and 1 partial. Follow-up ablation found that R4 passed with the new prompt even without retry; X1's cause was not isolated. This is a new iteration, not a replacement
+   of the historical 8/15 -> 14/15 -> 15/15 results.
+5. **Refusal retry removed: 15/15 correct, 15/15 routes.** A document `NOT FOUND` is final, consistent with the course brief. The separate citation/number correction cannot retry an output containing `NOT FOUND`. Held-out scored 11/12 with 12/12 routes; manual review remained 11 full and 1 partial because no answers changed.
 
 ### Failure modes and fixes
 
@@ -177,7 +189,8 @@ not a guarantee that every model response or future question will be correct.
    more; a second invalid response is surfaced as an error.
 3. **Missing values and false RAG abstention:** a NULL aggregate is now displayed as an unanswered value rather
    than a result. Separately, R4's source contained both installation requirements, but the model refused; the
-   focused, grounded document retry recovered the cited answer without changing X1's local refusal.
+   earlier new-prompt runs answered R4 without that retry. Unsupported questions now reach normal
+   RAG grounding; `NOT FOUND` is final.
 
 ## Quick start
 

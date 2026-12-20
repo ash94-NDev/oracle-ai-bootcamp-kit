@@ -5,7 +5,7 @@
 1. **The business question** (30 s): what leadership asked for.
 2. **3 insights with charts** (2 min): use the insight template.
 3. **Live: 2 data questions + 2 document questions** to your assistant.
-4. **Live: the question it must refuse:** "Who is the CEO of the fictional SH sample company?"
+4. **Live: an unsupported question it must refuse**, demonstrated without a keyword-specific X1 branch; a document `NOT FOUND` is final.
 5. **One failure and what you learned.**
 6. *(experienced)* Architecture in one picture + evaluation numbers.
 

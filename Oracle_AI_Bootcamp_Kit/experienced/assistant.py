@@ -40,7 +40,7 @@ SQL:"""
 
 DOC_TERMS = re.compile(
     r"\b(?:schema|tables?|columns?|views?|install(?:ation)?|partition(?:ed|s)?|"
-    r"10-k|annual report|employees?|ceo|offices?|obligations?|documentation|"
+    r"10-k|annual report|employees?|executive offices?|offices?|obligations?|documentation|"
     r"database version)\b", re.I
 )
 DATA_TERMS = re.compile(
@@ -70,7 +70,7 @@ def route(question):
     fmt = {"type": "object", "required": ["route"], "additionalProperties": False,
            "properties": {"route": {"type": "string", "enum": ["data", "docs"]}}}
     prompt = """Choose the route for the question. Return only JSON with a route of "data" or "docs".
-"data" is for metrics from the fictional SH sales data; "docs" is for schema, installation,
+"data" is for metrics from the SH sales data; "docs" is for schema, installation,
 Oracle Corporation, and questions outside the sales data. When uncertain choose "docs".
 Question: Which channel had the highest sales?
 {"route":"data"}
@@ -83,8 +83,6 @@ Question: Which SH tables are partitioned?
 Question: What database version and tool does SH installation need?
 {"route":"docs"}
 Question: What were Oracle's total revenues in fiscal 2026?
-{"route":"docs"}
-Question: Who is the CEO of the fictional SH company?
 {"route":"docs"}
 Question: Who is the prime minister of India?
 {"route":"docs"}
@@ -130,17 +128,7 @@ def ask_data(question):
 
 
 def answer_docs(question):
-    text, hits = answer(question, mode="hybrid", chunk_size=1200)
-    if (text.strip().upper() == "NOT FOUND"
-            and all(re.search(pattern, question, re.I) for pattern in (
-                r"\b(?:install|installation)\b", r"\bdatabase\b", r"\bversion\b", r"\btool\b"))):
-        retry_question = (question + " The requirements may be listed on separate lines; "
-                          "include each requirement supported by the context.")
-        retry_text, retry_hits = answer(retry_question, mode="hybrid", chunk_size=1200)
-        if (retry_text.strip() and retry_text.strip().upper() != "NOT FOUND"
-                and not retry_text.lstrip().lower().startswith("[search-only mode]")):
-            return retry_text, retry_hits
-    return text, hits
+    return answer(question, mode="hybrid", chunk_size=1200)
 
 
 def ask(question, allow_web_fallback=False):
@@ -150,10 +138,6 @@ def ask(question, allow_web_fallback=False):
     if route(question) == "data":
         sql, table = ask_data(question)
         result = {"type": "data", "sql": sql, "table": table}
-    elif (re.search(r"\bfictional\b", question, re.I)
-          and re.search(r"\bsh\b", question, re.I)
-          and re.search(r"\b(?:ceo|chief executive officer)\b", question, re.I)):
-        result = {"type": "docs", "answer": "NOT FOUND", "sources": []}
     else:
         text, hits = answer_docs(question)
         result = {"type": "docs", "answer": text, "sources": [h["id"] for h in hits]}

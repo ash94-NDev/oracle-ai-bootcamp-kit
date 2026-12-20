@@ -15,11 +15,13 @@ this checkout. The RAG report and the Day 4 assistant evaluation use different q
 their scores are not interchangeable. The historical R4 investigation is documented in
 [`day3_r4_debugging_log.md`](day3_r4_debugging_log.md).
 
-| Iteration | Assistant score | Correct routes | Main result |
+| Iteration (1–4 historical) | Assistant score | Correct routes | Main result |
 |---|---:|---:|---|
 | 1: initial | 8/15 | 8/15 | All seven document/refusal questions routed to data |
 | 2: routing and SQL checkpoint | 14/15 | 15/15 | R4 still refused despite relevant evidence |
 | 3: document-path follow-up | 15/15 | 15/15 | R4 answered with a citation; X1 still refused |
+| 4: patches removed/generalized | 15/15 | 15/15 | Generic grounded retry and normal X1-style RAG refusal |
+| 5: refusal retry removed | 15/15 | 15/15 | `NOT FOUND` is final |
 
 ## Iteration 1: wrong document routing
 
@@ -44,14 +46,13 @@ The assistant added contrasting `docs` and `data` examples and deterministic rou
 
 The data path also gained one retry when generated text fails single-query SQL validation. A second invalid
 response is rejected. A NULL in a single-row aggregate result is flagged as `NOT FOUND: no value` rather
-than presented as a numeric answer; a zero count remains a valid result. The X1 question about the CEO of
-the fictional SH company stayed local and returned `NOT FOUND`.
+than presented as a numeric answer; a zero count remains a valid result.
 
 R4 was the remaining failure. The [RAG report](../outputs/rag_eval_report.md) records that, in its historical
 hybrid/1,200 run, `SH-README#1` contained both requirements, but the model answered `NOT FOUND`. The report
 does not establish why the model refused; prompt and context-format explanations remain hypotheses.
 
-## Iteration 3: document-path follow-up
+## Iteration 3: document-path follow-up (historical)
 
 The assistant's document path was aligned with the Day 3 retrieval configuration: `hybrid` search with
 1,200-character chunks and the default 200-character overlap. For an installation question asking for a
@@ -62,10 +63,32 @@ original refusal is retained.
 The saved Day 4 run scored **15/15**, with **15/15** correct routes:
 
 * **R4:** Oracle Database 19c or higher and SQLcl `[SH-README#1]`.
-* **X1:** `NOT FOUND`, with `allow_web_fallback=False`; no web search is used.
+* **X1:** `NOT FOUND` through the then-existing targeted local refusal; no web search was used.
 
 The score is specific to this run. Answer grading uses case-insensitive expected substrings, except for the
 exact `NOT FOUND` refusal; it is not a semantic or citation-quality assessment.
+
+## Iteration 4: patches removed and behavior generalized (historical)
+
+The R4 install-word gate and X1 literal-fictional/SH/CEO branch were removed. At that stage, the first exact
+`NOT FOUND` with retrieved passages triggered one general document retry. X1 followed the normal docs path.
+The later fifth iteration removes that refusal retry.
+
+The patched baseline run was preserved in `outputs/assistant_eval_BEFORE_patches_removed.csv`. The new run
+scored **15/15**, with **15/15** routes. A held-out set of 12 questions scored 11/12 automatically in both
+the new and old-patched configurations; manual review was 11 full yes and 1 partial. H4 was partial because
+the answer named `sh_install.sql` but omitted the other scripts and privileged roles.
+
+The old 8/15, 14/15, and 15/15 results remain historical evidence. The 15/15 history with patches is not
+presented as an independent generalization result.
+
+### Historical follow-up ablation and held-out check
+
+One run each: new prompt with retry 15/15, new prompt without retry 15/15, old prompt with retry 14/15; all routes 15/15. R4 passed without retry in the first two, but failed in the old-prompt run despite an accepted incomplete retry. The prompt may have helped; causation is not proven. X1 passed all variants, so its cause is not isolated. Previous dev retry attempted/accepted: 1/0; held-out: 3/0. New and old-patched held-out results were 11/12, with 12/12 routes; this shows no measured regression, not retry generalization. The small set was written by the same agent as the code changes, and substring grading is not independent semantic evaluation. Dev prompts contain exact or near-exact dev questions. See [patch history](../experienced/TARGETED_PATCHES_HISTORY.md) for per-variant results, H5 regrade and commands.
+
+## Iteration 5: refusal retry removed
+
+A document `NOT FOUND` is final and retains its retrieved hits, matching the course brief's instruction to refuse when unsure. The separate citation/number correction does not retry output containing `NOT FOUND` (case-insensitive). One new dev run scored 15/15 with 15/15 routes; R4 and X1 both passed. The new held-out run scored 11/12 with 12/12 routes. Answers and sources were unchanged from the previous runs, so the previous held-out manual review remains 11 full and 1 partial. The previous and current individual rows and per-question elapsed times are preserved in `outputs/assistant_eval_PREV_with_retry.csv`, `outputs/assistant_eval.csv`, `outputs/assistant_heldout_eval_PREV_with_retry.csv`, `outputs/assistant_heldout_eval.csv`, and the corresponding comparison CSVs.
 
 ## Verification
 
@@ -84,8 +107,8 @@ failure-reason and elapsed-time columns. Generated output files may need to be r
 
 1. Show a sales question, its route, generated SQL, table and response time; explain the read-only DuckDB
    connection, single-query guard and 200-row result cap.
-2. Show R4 and its `[SH-README#1]` citation. Explain that retrieval found the evidence before the initial
-   model answer succeeded, and that the focused retry is grounded in the local document.
+2. Show R4 and its `[SH-README#1]` citation. Explain that historical retrieval found the evidence before an
+   initial refusal; in the current saved run R4 passed without the generalized retry.
 3. Ask X1 and show `NOT FOUND`; close with the progression from 8/15 to 15/15 and the limitations of
    substring-based grading.
 
@@ -125,7 +148,9 @@ The following signatures and behavior are from the current
   `median`, `stddev`, or `variance`, followed by `(`. If so, it replaces null cells with
   `NOT FOUND: no value`. A zero is not null and is unchanged.
 
-### RAG call, retry, and X1
+### Historical checkpoint: RAG call, retry, and X1
+
+The narrow retry and literal X1 branch described below are historical, not current behavior. See iterations 4 and 5 for their replacement and subsequent removal.
 
 * `answer_docs(question)` calls `answer(question, mode="hybrid", chunk_size=1200)` from
   [`experienced/rag.py`](../experienced/rag.py). That function's signature is
@@ -148,7 +173,7 @@ The following signatures and behavior are from the current
   matches that branch; the evaluator passes `allow_web_fallback=False` when the parameter exists.
   Other document questions use `answer_docs()`. Successful results also receive `elapsed_s`.
 
-### Clarifications and unverified details
+### Historical clarifications and unverified details
 
 * The iteration 3 prose says the call was aligned with hybrid/chunk-1,200 retrieval. The explicit
   arguments document that configuration, but the checkpoint's earlier `answer(question)` call already
@@ -165,8 +190,8 @@ The following signatures and behavior are from the current
 
 | Question | Honest Answer |
 |---|---|
-| Why was the `df9f5dc..HEAD` assistant diff empty? | `answer_docs()` and the R4 retry were in the uncommitted working tree, not the committed range. They are **still uncommitted** at this inspection; confirm they are committed locally on `day4-experienced` before the demo. |
-| Did iteration 3 change retrieval settings? | No change is established: `rag.py` already defaulted to `mode="hybrid"` and `chunk_size=1200`. The assistant explicitly passes those values; the substantive change was the focused R4 retry in `answer_docs()`. |
+| Why was the `df9f5dc..HEAD` assistant diff empty at the historical audit? | `answer_docs()` and the then-existing R4 retry were in the uncommitted working tree, not the committed range. Both refusal retries were later removed. |
+| Did iteration 3 change retrieval settings? | No change is established: `rag.py` already defaulted to `mode="hybrid"` and `chunk_size=1200`. The assistant explicitly passed those values; the historical change was the now-removed focused R4 retry. |
 | How are NULL aggregates detected? | The code looks for an aggregate-name regex in the SQL and **any** null cell in a one-row result. It does not prove that the null cell is itself an aggregate output. |
-| Where are the 8/15 and 14/15 runs? | The evaluator overwrites `outputs/assistant_eval.csv` as it runs; the current file contains only the final 15/15 run, not the earlier individual results. |
+| Where are the 8/15 and 14/15 runs? | The evaluator overwrites `outputs/assistant_eval.csv` as it runs; the earlier individual results are not present in the current CSV. |
 | How strong is the grading? | It uses case-insensitive expected-substring matching, except for an exact `NOT FOUND` refusal after trimming and case normalization. It is not a semantic or citation-quality grader. |

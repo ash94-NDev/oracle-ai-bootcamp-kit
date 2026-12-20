@@ -3,7 +3,7 @@
 Run from the kit directory: python -B experienced/eval_assistant.py
 """
 import csv
-import inspect
+import argparse
 import time
 from collections import Counter
 from unittest.mock import patch
@@ -26,8 +26,9 @@ def grade(expected, output):
     return all(part.casefold() in output.casefold() for part in expected.split("|"))
 
 
-def save(rows):
-    path = ROOT / "outputs" / "assistant_eval.csv"
+def save(rows, out):
+    path = ROOT / "outputs" / out
+    path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=FIELDS)
         writer.writeheader()
@@ -35,9 +36,14 @@ def save(rows):
 
 
 def main():
-    with (ROOT / "eval" / "assistant_test_questions.csv").open(encoding="utf-8", newline="") as file:
+    parser = argparse.ArgumentParser(description="Evaluate the local assistant.")
+    parser.add_argument("--questions", default="assistant_test_questions.csv")
+    parser.add_argument("--out", default="assistant_eval.csv")
+    args = parser.parse_args()
+
+    questions_path = ROOT / "eval" / args.questions
+    with questions_path.open(encoding="utf-8", newline="") as file:
         questions = list(csv.DictReader(file))
-    supports_local_only = "allow_web_fallback" in inspect.signature(assistant.ask).parameters
     original_route = assistant.route
     rows = []
     failures = Counter()
@@ -52,9 +58,8 @@ def main():
 
         start = time.perf_counter()
         try:
-            kwargs = {"allow_web_fallback": False} if test["id"] == "X1" and supports_local_only else {}
             with patch.object(assistant, "route", side_effect=capture_route):
-                result = assistant.ask(test["question"], **kwargs)
+                result = assistant.ask(test["question"])
             actual_route = result["type"]
             if actual_route == "data":
                 output = result["table"].to_csv(index=False)
@@ -85,7 +90,7 @@ def main():
             "actual_route": actual_route, "expected": test["expected"], "actual_output": summary,
             "passed": not reasons, "failure_reason": "; ".join(reasons), "elapsed_s": round(elapsed, 3),
         })
-        save(rows)
+        save(rows, args.out)
         print(f"{test['id']}: {'PASS' if not reasons else '; '.join(reasons)} ({elapsed:.1f}s)", flush=True)
 
     passed = sum(row["passed"] for row in rows)
@@ -99,7 +104,7 @@ def main():
     for kind, count in failures.most_common(3):
         print(f"  {kind} ({count}): {FIXES[kind]}")
     print("Grading uses case-insensitive expected substrings; only the refusal is an exact match.")
-    print(f"Saved: {ROOT / 'outputs' / 'assistant_eval.csv'}")
+    print(f"Saved: {ROOT / 'outputs' / args.out}")
 
 
 if __name__ == "__main__":

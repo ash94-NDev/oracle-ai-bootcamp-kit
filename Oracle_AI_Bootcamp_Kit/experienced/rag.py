@@ -31,7 +31,9 @@ SYSTEM = (
     "Answer in one concise sentence using only the supplied context. Copy numbers and "
     "units exactly from the passage that answers the question. After each claim, cite "
     "the exact SOURCE ID of a passage that directly supports it in square brackets, "
-    "not page numbers or other identifiers within the passage. "
+    "not page numbers or other identifiers within the passage. Answer only if a retrieved "
+    "passage directly states the requested fact; do not infer, combine unsupported clues, "
+    "or substitute a nearby fact. "
     "Never invent facts or source IDs. If the context does not answer the question, "
     "reply exactly: NOT FOUND"
 )
@@ -223,6 +225,10 @@ def answer(question, index=None, k=5, mode="hybrid", chunk_size=1200, overlap=No
                 messages=messages,
             )
             text = (reply.message.content or "").strip()
+            if text.upper() == "NOT FOUND":
+                return "NOT FOUND", hits
+            if "NOT FOUND" in text.upper():
+                raise ValueError("Ollama returned a non-exact refusal")
             used = re.findall(r"\[([^\[\]]+)\]", text)
             answer_numbers = {
                 number.replace(",", "")
@@ -234,11 +240,10 @@ def answer(question, index=None, k=5, mode="hybrid", chunk_size=1200, overlap=No
                 for number in re.findall(r"\d[\d,]*(?:\.\d+)?", hit["text"])
             }
             missing_numbers = answer_numbers - cited_numbers
-            if text == "NOT FOUND" or (
-                "NOT FOUND" not in text and used and all(source in citations for source in used)
-                and not missing_numbers
-            ):
+            if used and all(source in citations for source in used) and not missing_numbers:
                 return text, hits
+            if not used and not answer_numbers:
+                raise ValueError("Ollama returned an answer without citations or numbers")
             if attempt == 0:
                 messages.extend([
                     {"role": "assistant", "content": text},

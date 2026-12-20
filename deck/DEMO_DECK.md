@@ -225,21 +225,24 @@ Question
 
 ### A5 · Git state
 
-`git log --oneline -5` (at the time of writing):
+`git log --oneline -5` on `day4-experienced` (checked after the user's commit; this work did not commit):
 
 ```
+bbdf116 chore(experienced): finalize post-patch evals, deck updates, and local docs
 4778397 feat(experienced): generalize retry/refusal, add held-out eval, and update docs
-b2a20d9 ...
-ab4d32b ...
-f55dae6 ...
-b19b319 ...
+b2a20d9 docs: add Experienced demo deck markdown
+ab4d32b docs(experienced): add comprehensive project guide
+f55dae6 Docs: finalize Day 4 README summary
 ```
 
-`git status -s`: see the final reply; the working tree is uncommitted relative to `4778397`. No commit or push was made by this work.
+`git status -s` was empty at the check, so the deck and doc changes are included in `bbdf116`.
 
 ### A6 · Known inconsistencies
 
-- `course/06_Demo_and_Rubric.md:18` ("X1 refused") and `course/05_RAG_Eval_Report_TEMPLATE.md:21` ("X1 (must refuse)"), `solutions/ANSWER_KEY.md:57` and `:59`, `solutions/reports/rag_eval_report.md:36` and `:54`, `solutions/SOLUTION_GUIDE.md:96`, and `solutions/experienced/app.py:13` present X1 as a must-refuse golden question. The shipped code removed the X1 keyword branch (`course/06_Demo_and_Rubric.md:8` says "without a keyword-specific X1 branch"). Not edited; code and solutions were out of scope.
+- `course/06_Demo_and_Rubric.md:18` ("X1 refused") and `course/05_RAG_Eval_Report_TEMPLATE.md:21` ("X1 (must refuse)"), `solutions/ANSWER_KEY.md:57` and `:59`, and `solutions/reports/rag_eval_report.md:36` and `:54` present X1 as a must-refuse golden question.
+- `solutions/SOLUTION_GUIDE.md:96` ("The CEO question needs the AI step to refuse") and `solutions/experienced/app.py:13` (fictional SH CEO example) refer to the same question.
+- `solutions/fresher/03_doc_qa.ipynb:173` says "X1 still fails in search-only mode"; it is a different (fresher) pipeline, so it is recorded here, not as a shipped-code claim.
+- `course/06_Demo_and_Rubric.md:8` asks for the live demo to show an unsupported question refused "without a keyword-specific X1 branch", which matches shipped code (no X1 keyword branch) but the course text still names X1 as the golden must-refuse case. Not edited; code, solutions and course were out of scope.
 
 ## Fact sheet
 

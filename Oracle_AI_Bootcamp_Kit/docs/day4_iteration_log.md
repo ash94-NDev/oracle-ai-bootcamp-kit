@@ -90,7 +90,18 @@ One run each: new prompt with retry 15/15, new prompt without retry 15/15, old p
 
 A document `NOT FOUND` is final and retains its retrieved hits, matching the course brief's instruction to refuse when unsure. The separate citation/number correction does not retry output containing `NOT FOUND` (case-insensitive). One new dev run scored 15/15 with 15/15 routes; R4 and X1 both passed. The new held-out run scored 11/12 with 12/12 routes. Answers and sources were unchanged from the previous runs, so the previous held-out manual review remains 11 full and 1 partial. The previous and current individual rows and per-question elapsed times are preserved in `outputs/assistant_eval_PREV_with_retry.csv`, `outputs/assistant_eval.csv`, `outputs/assistant_heldout_eval_PREV_with_retry.csv`, `outputs/assistant_heldout_eval.csv`, and the corresponding comparison CSVs.
 
+## Retry vs no retry experiment (experiment only; no behavior change)
+
+After Iteration 5 the retry was re-tested in a temporary copy outside the repo (current `rag.py` plus the earlier generalized retry, prompt SHA-256 `a5bc5f24...dc854`), one run per set. Retries attempted/accepted: dev 1/0, held-out 3/0, user set U1-U5 5/0. Every retry returned `NOT FOUND`; all answers matched the no-retry runs (dev 15/15, held-out 11/12, user 2/5), no refusal became an answer, and mean elapsed time rose 0.7 s (dev), 4.0 s (held-out) and 13.3 s (user) per set. Pre-stated rule: (a) recovers a fully correct answerable question FAIL; (b) no should-refuse answered PASS; (c) no wrong accepted answer PASS (vacuous). NOT FOUND remains final in the shipped code. Caveats: user set already seen, small agent-written substring-graded sets, one run each. Table and diagnosis: `experienced/TARGETED_PATCHES_HISTORY.md`; data: `outputs/ablation_retry_*.csv`.
+
+## Independent user-written check (experiment only)
+
+Five questions (U1-U5), agent-written from the source text with agent-written expected answers, were run once before any tuning: recorded 2/5 (`outputs/assistant_user_eval.csv`). Verified reading (`eval/assistant_user_verify.md`; label "agent-classified from source search; spot-check the cited passages"): U1 retrieval miss and partly wrong expected NOT FOUND; U2 defensible refusal; U3 genuine miss (revenue chunks #267/#204 outside top five; grader expects "12%", source has "12 %"); U4, U5 correct refusals. Caveats: five questions, agent-written expected answers, substring grading, one run each; no fabrication was observed, but this is not hallucination-free.
+
 ## Verification
+
+- Theme step (historical): deck restyled to the course page's dark palette; assistant code, CSVs, slide wording, and speaker notes were left unchanged in that step.
+- Deck restructure (current): the 9-slide deck became 8 slides (the two-kinds slide, the standalone Enforced-vs-Not-yet slide and the close slide were removed; the Router, SQL, RAG, patches, routing chart, retry and independent-check slides carry the story). Retry stays off; NOT FOUND is final; the independent check and retry table were added as labeled experiments.
 
 From the kit directory, with `outputs/sh.duckdb` present and Ollama running with `llama3.2` and
 `nomic-embed-text` available:

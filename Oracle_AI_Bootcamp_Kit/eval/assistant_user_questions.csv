@@ -1,0 +1,6 @@
+id,question,route,expected
+U1,"Did Oracle's FY2026 10-K report any change in its cloud infrastructure capex guidance, or only historical figures?",docs,NOT_FOUND
+U2,"What are the documented limitations, caveats, or unsupported scenarios when setting up the SH sample schema?",docs,19c|SQLcl|privileged user|drop
+U3,"How do Oracle's remaining performance obligations compare to its fiscal 2026 total revenue, and what caveat applies to recognizing them?",docs,"638 billion|67,357|12%|34%|thereafter"
+U4,Can the SH sample schema scripts be run as-is on an autonomous or cloud database without modifying privileges or paths?,docs,19c|SQLcl|privileged user
+U5,What was the exact effective date of the third amendment to Oracle's FY2026 credit facility?,docs,NOT_FOUND

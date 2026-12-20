@@ -922,6 +922,14 @@ To rebuild the embedding cache:
 & 'D:\Anaconda\python.exe' -B -m streamlit run experienced\app.py
 ```
 
+### Retry vs no retry experiment (experiment only)
+
+The shipped code has no retry: **NOT FOUND is final**. A temporary out-of-repo copy with the earlier generalized retry was run once on the dev (15), held-out (12) and user (U1-U5) sets. 9 retries were attempted (1, 3, 5), 0 were accepted, all answers were identical to the no-retry runs, no should-refuse question became answered, and mean elapsed time rose 0.7 s (dev), 4.0 s (held-out) and 13.3 s (user) per set. Scores were unchanged: dev 15/15, held-out 11/12 (H4 partial), user 2/5 (U2-U4 refused; U2-U4 expected values are too strict or questionable). Caveats: user set already seen, small agent-written substring-graded sets, one run each. Full table, method and commands: `experienced/TARGETED_PATCHES_HISTORY.md`, section "Retry vs no retry experiment".
+
+### Independent user-written check (experiment only)
+
+Five questions (U1-U5) were written by the agent from the source text, with agent-written expected answers, and run once before any tuning. Recorded result: 2/5 (`outputs/assistant_user_eval.csv`). Verified review in `eval/assistant_user_verify.md` (companion note `eval/assistant_user_questions_REVIEW.md`; label "agent-classified from source search; spot-check the cited passages"): U1 retrieval miss, expected NOT FOUND partly wrong; U2 defensible refusal; U3 genuine miss (revenue chunks #267/#204 outside the top five; grader expects "12%" while the source has "12 %"); U4 and U5 correct refusals. Caveats: five questions, agent-written expected answers, substring grading, one run each. No fabricated answers were observed in these runs, but this is not a claim of zero hallucinations.
+
 ## 8. Current Limitations, Open Risks & Next Steps
 
 ### Current limitations

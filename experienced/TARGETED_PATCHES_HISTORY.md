@@ -263,3 +263,30 @@ Set-Location 'C:\Users\PC\Documents\GitHub\Bootcamp-Project2\microservice-hotel-
 ```
 
 The old-patched held-out run was performed in a temporary copy outside the working tree using the same held-out CSV and the updated reusable evaluator.
+
+## Retry vs no retry experiment
+
+Experiment only. The shipped code is unchanged and **NOT FOUND is still final**; the retry is not enabled anywhere in the repository.
+
+**Method.** A copy of the kit in a temporary directory outside the repo was given the generalized retry from "General document retry" above: gate = passages retrieved and first answer exactly `NOT FOUND`; one retry with the question plus the unchanged suffix text (SHA-256 `a5bc5f24197569d03b9bc446e0028bde27a3c68b997df25768d7dbb3d67dc854`, recorded before any run); accepted only if nonempty, not `NOT FOUND`, not search-only, and valid under the citation/number checks of `rag.answer()`. One adaptation: the current `rag.py` raises `ValueError` on an invalid answer, so the variant records that as "rejected" instead of crashing. The variant is the current `rag.py` plus the retry, not the older historical configuration A. The no-retry baselines are the saved `outputs/assistant_eval.csv`, `outputs/assistant_heldout_eval.csv` and `outputs/assistant_user_eval.csv` (code files are older than these CSVs). One run per configuration per set, no reruns, no crashes. Commands (from a temp copy of the kit): `python -B experienced\eval_assistant.py --questions assistant_test_questions.csv --out ablation_retry_dev.csv` (and `assistant_heldout_questions.csv` -> `ablation_retry_heldout.csv`, `assistant_user_questions.csv` -> `ablation_retry_user.csv`).
+
+| Set | Variant | Answerable correct (auto = manual) | Answerable still refused | Should-refuse correctly refused | Fabricated | Retries attempted / accepted | Mean / max elapsed_s |
+|---|---|---|---|---|---|---|---|
+| Dev (14 answerable + X1) | no retry | 14/14 | 0 | 1/1 | 0 | 0 / 0 | 17.27 / 38.88 |
+| Dev | retry | 14/14 | 0 | 1/1 | 0 | 1 / 0 | 17.96 / 45.07 |
+| Held-out (9 answerable + H8, H9, H10) | no retry | 8/9 (H4 partial) | 0 | 3/3 | 0 | 0 / 0 | 22.41 / 35.21 |
+| Held-out | retry | 8/9 (H4 partial) | 0 | 3/3 | 0 | 3 / 0 | 26.38 / 56.03 |
+| User (3 answerable + U1, U5) | no retry | 0/3 | 3 (U2, U3, U4) | 2/2 | 0 | 0 / 0 | 38.84 / 72.42 |
+| User | retry | 0/3 | 3 (U2, U3, U4) | 2/2 | 0 | 5 / 0 | 52.17 / 71.09 |
+
+Every retry (X1, H8, H9, H10, U1-U5) returned `NOT FOUND` and was rejected. Every final answer and source list is identical to the no-retry run, so no answer changed and no manual re-review of changed answers was needed. Mean elapsed time rose 0.7 s (dev), 4.0 s (held-out) and 13.3 s (user) per set with retry on (latency is noisy: D1, which never retried, went 11.1 -> 16.9 s). The per-question review is in `outputs/ablation_retry_manual_review.csv`; the retrieval diagnosis is in `outputs/ablation_retry_diagnosis.csv`.
+
+**Diagnosis of the nine first-answer NOT FOUND questions.** X1, H8, H9, H10 and U5: correct refusals (no supporting text exists; the retry could not help). U4: premise (autonomous/cloud/paths) absent from the README, so refusal is arguably correct and the expected value is questionable. U1: the supporting qualitative sentence ("We expect this upward trend to continue...") is in chunks #240/#241, which were not retrieved (retrieval miss), and the expected `NOT_FOUND` is questionable. U2: the evidence chunks `SH-README#0/#1` were retrieved at ranks 1-2 but the README has no limitations section; the four required substrings make the expected value too strict. U3: the 12%/34%/thereafter/$638 billion chunks (#292, #241) were retrieved at ranks 3-4, but the 67,357 chunk was not, and the source writes `12 %` while the expected value says `12%` (evidence split plus over-refusal plus grading mismatch). The retry query (question plus suffix) changed the top-5 for all nine questions and, for U3, dropped #292 and #241.
+
+**Pre-stated rule.** (a) retry recovers at least one answerable question with a fully correct manual review: **FAIL** (0 accepted). (b) no should-refuse question becomes answered: **PASS**. (c) no accepted answer judged wrong or incomplete-as-complete: **PASS (vacuous, 0 accepted)**.
+
+**Caveats.** The user set was written and seen before this experiment; all sets are small; expected answers were written by an agent, not independently; grading is by substrings (ALL parts must match, `eval_assistant.py:23-26`); one run per configuration; the variant differs from the historical configuration A; the result says nothing about questions outside these 32. This is not a claim of zero hallucinations.
+
+## Independent user-written check (experiment only)
+
+Five questions (U1-U5), written by the agent from the source text with agent-written expected answers, were run once before any tuning: recorded 2/5 (`outputs/assistant_user_eval.csv`). Verified reading (`eval/assistant_user_verify.md`; companion `eval/assistant_user_questions_REVIEW.md`; label "agent-classified from source search; spot-check the cited passages"): U1 retrieval miss and partly wrong expected NOT FOUND; U2 defensible refusal; U3 genuine miss (revenue chunks #267/#204 outside the top five; grader expects "12%", source has "12 %"); U4 and U5 correct refusals. Caveats: five questions, agent-written expected answers, substring grading, one run each. No fabricated answers were observed; this is not a hallucination-free claim.

@@ -179,6 +179,29 @@ Historical one-run ablations: new prompt with retry 15/15, without retry 15/15, 
    of the historical 8/15 -> 14/15 -> 15/15 results.
 5. **Refusal retry removed: 15/15 correct, 15/15 routes.** A document `NOT FOUND` is final, consistent with the course brief. The separate citation/number correction cannot retry an output containing `NOT FOUND`. Held-out scored 11/12 with 12/12 routes; manual review remained 11 full and 1 partial because no answers changed.
 
+### Retry vs no retry experiment (experiment only; behavior unchanged)
+
+The shipped assistant still treats **NOT FOUND as final**. In a temporary copy outside the repo, the earlier generalized retry (one retry after an exact first-answer `NOT FOUND`) was run once on each set. Result: 9 retries attempted (dev 1, held-out 3, user 5), 0 accepted, every answer identical to the no-retry run, no refusal became an answer, and mean elapsed time rose 0.7 s (dev), 4.0 s (held-out) and 13.3 s (user) per set.
+
+| Set | Variant | Answerable correct | Still refused | Should-refuse correctly refused | Fabricated | Retries att. / acc. | Mean / max s |
+|---|---|---|---|---|---|---|---|
+| Dev 15 | no retry / retry | 14/14 / 14/14 | 0 / 0 | 1/1 / 1/1 | 0 / 0 | 0/0 / 1/0 | 17.27/38.88 / 17.96/45.07 |
+| Held-out 12 | no retry / retry | 8/9 / 8/9 | 0 / 0 | 3/3 / 3/3 | 0 / 0 | 0/0 / 3/0 | 22.41/35.21 / 26.38/56.03 |
+| User U1-U5 | no retry / retry | 0/3 / 0/3 | 3 / 3 | 2/2 / 2/2 | 0 / 0 | 0/0 / 5/0 | 38.84/72.42 / 52.17/71.09 |
+
+Caveats: the user set was already seen, sets are small, expected answers are agent-written and substring-graded, one run each. Details and method: [patch history](experienced/TARGETED_PATCHES_HISTORY.md); data in `outputs/ablation_retry_*.csv`.
+
+### Independent user-written check (experiment only; no behavior change)
+
+Five questions (U1-U5) were written by the agent from the source text, with expected answers also written by the agent, and run once before any tuning. Recorded result: 2/5 (`outputs/assistant_user_eval.csv`). Verified review (`eval/assistant_user_verify.md`; companion note `eval/assistant_user_questions_REVIEW.md`, label "agent-classified from source search; spot-check the cited passages"):
+
+- U1: retrieval miss; the recorded expected NOT FOUND was partly wrong (historical capex and a qualitative trend statement in chunks #240/#241, not retrieved).
+- U2: defensible refusal; README has no limitations section, so the expected answer is too strict.
+- U3: genuine miss; RPO evidence (#241, #292, #291) was retrieved, but the revenue figure (#267/#204) was outside the top five, and the grader needs the literal "12%" while the source has "12 %".
+- U4 and U5: correct refusals.
+
+Caveats: five questions, agent-written expected answers, substring grading, one run each, and the set was seen before the retry experiment. No fabricated answers were observed in these runs; this is not a claim of zero hallucinations. The measured weaknesses are multi-passage retrieval recall and all-or-nothing refusal, listed as next steps, not fixes.
+
 ### Failure modes and fixes
 
 1. **Router bias toward `data`:** schema and Oracle Corporation questions were mistaken for sales questions.

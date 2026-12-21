@@ -183,6 +183,14 @@ Historical one-run ablations: new prompt with retry 15/15, without retry 15/15, 
 
 The shipped assistant still treats **NOT FOUND as final**. In a temporary copy outside the repo, the earlier generalized retry (one retry after an exact first-answer `NOT FOUND`) was run once on each set. Result: 9 retries attempted (dev 1, held-out 3, user 5), 0 accepted, every answer identical to the no-retry run, no refusal became an answer, and mean elapsed time rose 0.7 s (dev), 4.0 s (held-out) and 13.3 s (user) per set.
 
+| Question set | Retries tried / accepted | Answers changed | Made-up answers observed | Mean seconds: without → with |
+|---|---:|---:|---:|---:|
+| Dev (15) | 1 / 0 | 0 | 0 | 17.3 → 18.0 |
+| Held-out (12) | 3 / 0 | 0 | 0 | 22.4 → 26.4 |
+| User (5) | 5 / 0 | 0 | 0 | 38.8 → 52.2 |
+
+**Details** (no-retry / retry):
+
 | Set | Variant | Answerable correct | Still refused | Should-refuse correctly refused | Fabricated | Retries att. / acc. | Mean / max s |
 |---|---|---|---|---|---|---|---|
 | Dev 15 | no retry / retry | 14/14 / 14/14 | 0 / 0 | 1/1 / 1/1 | 0 / 0 | 0/0 / 1/0 | 17.27/38.88 / 17.96/45.07 |

@@ -41,9 +41,10 @@ Source: `Oracle_AI_Data_Docs_Bootcamp.html`, primarily CSS lines 12–140.
 - Semantic colors remain reserved: SQL path `#2563EB`, RAG path `#16A34A`, guardrails `#DC2626`, failure/not-yet-complete `#D97706`, and neutral chart values `#374151`/`#9CA3AF`.
 - Blue and green appear only on SQL-path and RAG-path elements (slides 3 and 4 mini-map and path cards). Violet is the only decorative accent.
 
-## Structure and contrast (8 slides)
+## Structure and contrast (27-slide working deck)
 
 - Slides: 1 cover, 2 router, 3 SQL path, 4 RAG path, 5 test-shaped patches removed, 6 routing chart, 7 retry vs no retry, 8 independent check. Mini-map footer on slides 2-4.
+- Slides 9–27 are an appended working selection for a later final cut. Business charts use violet and neutral shades only; amber outlines denote caveats. Source, priority, and suggested 7-minute order are in `DEMO_DECK.md`.
 - Body text on the dark backgrounds (`#E5E9F5` on `#070B19`, `#9AA6C2` on `#111522`) is above 4.5:1.
 - Amber `#D97706` text on `#070B19` is about 6.2:1. Dark ink `#1F2937` on an amber fill is about 4.6:1; use the text color `#1F2937` (not black) for amber-filled labels.
 - Red `#DC2626` on `#070B19` is about 4.1:1, which passes 4.5:1 only for large text. Red is used for strips, borders and fills, and for body text only at 20 pt or larger.

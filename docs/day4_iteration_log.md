@@ -102,6 +102,7 @@ Five questions (U1-U5), agent-written from the source text with agent-written ex
 
 - Theme step (historical): deck restyled to the course page's dark palette; assistant code, CSVs, slide wording, and speaker notes were left unchanged in that step.
 - Deck restructure (current): the 9-slide deck became 8 slides (the two-kinds slide, the standalone Enforced-vs-Not-yet slide and the close slide were removed; the Router, SQL, RAG, patches, routing chart, retry and independent-check slides carry the story). Retry stays off; NOT FOUND is final; the independent check and retry table were added as labeled experiments.
+- Deck expansion: the original 8 slides remain unchanged; 19 optional business, comment-classification, search-comparison and evaluation-story slides were appended for a later final cut. Business figures and experiment caveats are sourced in `deck/DEMO_DECK.md`; no assistant code or question CSV was changed for the deck.
 
 From the kit directory, with `outputs/sh.duckdb` present and Ollama running with `llama3.2` and
 `nomic-embed-text` available:

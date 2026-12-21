@@ -3,7 +3,7 @@
 > **4-day bootcamp kit** · Python on your laptop · pandas · DuckDB · local AI with Ollama · Streamlit
 >
 > Two tracks in one classroom: 🌱 **Fresher** (notebooks) and 🚀 **Experienced** (scripts + app).
-> Everything runs offline after setup. No cloud account is needed.
+> SQL and document Q&A run locally after setup. Optional general-knowledge web search requires SerpApi.
 
 Learners analyse four years of sales from Oracle's official **Sales History (SH)** sample database, then build an
 assistant that answers questions from the **data** *and* from **Oracle documents**, always showing its evidence.
@@ -74,26 +74,30 @@ RAG evaluation and comment-labelled CSVs are tracked as run artifacts.
 
 The Day 4 assistant combines the sales database and the document Q&A pipeline behind one question box. The
 implementation is in [`experienced/assistant.py`](experienced/assistant.py), with the Streamlit interface in
-[`experienced/app.py`](experienced/app.py). It is local-only: it does not fall back to web search.
+[`experienced/app.py`](experienced/app.py). General-knowledge questions can use SerpApi web search.
 
 ### Architecture
 
 ```mermaid
 flowchart LR
-    Q["User question"] --> R["route()<br/>Deterministic keyword rules;<br/>Ollama JSON for ambiguous cases;<br/>default to docs"]
+    Q["User question"] --> R["route()<br/>Keyword rules and Ollama JSON;<br/>clarify uncertain scope"]
     R -->|data| SQL["Question to SQL<br/>SELECT or WITH only;<br/>one retry after a guard rejection"]
     SQL --> DB[("outputs/sh.duckdb<br/>read-only; external access disabled;<br/>configuration locked")]
     DB --> VIEW["sales_enriched view"]
     VIEW --> DATA["Fresh cursor; 200-row cap;<br/>NULL aggregate check;<br/>SQL and table"]
     R -->|docs| RAG["experienced/rag.py<br/>hybrid retrieval;<br/>1,200-character chunks, 200 overlap"]
     RAG --> DOCS["Grounded answer with citations<br/>or final NOT FOUND refusal"]
+    R -->|web| WEB["SerpApi DuckDuckGo results<br/>Ollama answer with source links"]
+    R -->|uncertain| CLARIFY["Ask for clarification"]
     DATA --> UI["experienced/app.py<br/>Streamlit: path, result, sources/SQL,<br/>elapsed_s and errors"]
     DOCS --> UI
+    WEB --> UI
+    CLARIFY --> UI
 ```
 
-* **Routing:** `route()` applies deterministic document and sales-metric rules first. For remaining ambiguous
-  cases it requests `{"route": "data"}` or `{"route": "docs"}` from Ollama; an invalid response or unavailable
-  model defaults to `docs`.
+* **Routing:** `route()` applies document and sales-metric rules first, then uses Ollama for other questions.
+  It asks for clarification if scope is uncertain or the router is unavailable. Oracle filing questions go
+  to documents; "Who owns Oracle?" goes to web search unless the question specifies the filing.
 * **Sales path:** the prompt describes the actual `sales_enriched` columns and includes four question-to-SQL
   examples. The DuckDB connection uses `read_only=True`, `enable_external_access=False`, and
   `lock_configuration=True`. The SQL guard accepts a single `SELECT` or `WITH` statement, rejects internal
@@ -109,6 +113,19 @@ flowchart LR
 * **Interface:** Streamlit shows Ollama connectivity and example questions in the sidebar, the chosen path
   and `elapsed_s`, and either SQL plus a table or an answer plus source IDs. Errors are displayed rather than
   presented as answers.
+* **Web:** SerpApi receives only the question as search content, plus the required engine and API key.
+  Ollama answers from the returned snippets and the interface labels web answers and links their sources.
+  A document `NOT FOUND` never triggers web search. Missing keys, timeouts, rate limits and empty
+  results are reported rather than guessed. Missing or invalid citations produce
+  `Could not produce a cited answer` alongside the result links, not the unverified answer. Routing
+  and model grounding remain model-dependent.
+
+### Configure web search
+
+Add your SerpApi key to `SERPAPI_API_KEY` in the local `.env` file at the kit root (or set the
+environment variable). The `.env` file is Git-ignored. SerpApi authenticates with an `api_key`
+query parameter; keep request URLs and diagnostic logs private. Without a key, web questions report
+that search is not configured; SQL and document questions still work locally.
 
 ### Run locally from the repository root
 

@@ -18,3 +18,5 @@ it_opss/structured/**/*.csv
 Oracle_AI_Bootcamp_Kit/outputs/*.csv
 !Oracle_AI_Bootcamp_Kit/outputs/fresher/
 !Oracle_AI_Bootcamp_Kit/outputs/fresher/**
+!Oracle_AI_Bootcamp_Kit/outputs/analysis/
+!Oracle_AI_Bootcamp_Kit/outputs/analysis/**

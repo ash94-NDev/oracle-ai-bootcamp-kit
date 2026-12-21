@@ -1,0 +1,11 @@
+dimension,dimension_value,sales_rows,sales_dollars,sales_row_pct,sales_dollar_pct
+channel,Catalog,0,0.0,0.0,0.0
+channel,Direct Sales,540328,57875260.6,58.8,58.9
+channel,Internet,118416,13706802.03,12.9,14.0
+channel,Partners,258025,26346342.32,28.1,26.8
+channel,Tele Sales,2074,277426.26,0.2,0.3
+region,Americas,549452,55647981.76,59.8,56.7
+region,Asia,85455,10274801.98,9.3,10.5
+region,Europe,250237,28319579.56,27.2,28.8
+region,Middle East,7,903.83,0.0,0.0
+region,Oceania,33692,3962564.08,3.7,4.0

@@ -1,0 +1,5 @@
+segment,customers,sales,revenue_share_pct,definition
+Champions,1910,53013506.34,53.982035167176306,r+f+m >= 10
+Loyal,2596,36263911.62,36.92643417726845,7 <= r+f+m < 10
+At risk,2134,7431722.46,7.56749611345202,r+f+m < 7 and r < 3
+Promising,419,1496690.79,1.5240345421032357,r+f+m < 7 and r >= 3

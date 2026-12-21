@@ -1,4 +1,4 @@
-# Demo deck: Experienced-track assistant (8 slides, 7 minutes)
+# Demo deck: Experienced-track assistant (27-slide working deck)
 
 Source of truth for the deck. `deck/build_deck.py` builds `deck/demo_deck.pptx` from the slide text and notes below. Keep the on-slide text and notes in sync with the builder.
 
@@ -168,6 +168,123 @@ Audience: business reviewers and technical evaluators. Each slide states the bus
 - Likely question: Why only 5 independent questions? They were written by the agent and run once, so this is a small check. It is a next step, not a finished evaluation.
 - Fallback: show `eval/assistant_user_questions_REVIEW.md` and `outputs/assistant_user_eval.csv`.
 
+## Appended working slides
+
+These slides are candidates, not an additional 7-minute script. Slides 1–8 remain unchanged. The on-slide words and the full talk track, sources, likely question and fallback are also embedded in the presentation's editable shapes and speaker notes.
+
+### Slide 9 · Leadership needed a sales review and an assistant by Friday
+**Part A1 / FINAL-CUT PRIORITY: Keep.** Visual: cards “Sales review — Explain sales and profit across 2019–2022.” and “Assistant — Answers with evidence; aim for no invented facts.” Strip: “918,843 sales rows · 55,500 customers · four channels with sales.”
+
+**Notes:** This is the fictional Oracle Sales History sample; Catalog is a fifth channel with no recorded sales. The brief sets no invented facts as a goal; evidence and refusals do not establish that the assistant can never invent a fact. Sources: `course/01_Project_Brief.md:3-16`, `README.md:20`, `outputs/analysis/09_dq08_channels_regions.csv`, `solutions/reports/data_quality_report.md`. Likely question: Is the company real? No. Fallback: use the cards and quality report.
+
+### Slide 10 · Sales dipped in 2020, then 2022 rose 18.4% to $28.14M
+**Part A2 / FINAL-CUT PRIORITY: Keep.** Visual: native yearly sales column chart: 2019 $24.08M, 2020 $22.22M, 2021 $23.77M, 2022 $28.14M. Strip: “So what: investigate whether the rebound was broad-based.”
+
+**Notes:** Changes: −7.7%, +7.0%, +18.4%; total $98,205,831.21. The dataset does not establish why sales fell or rebounded. Sources: `outputs/analysis/01_yoy_growth.csv`, `outputs/fresher/reports/insights.md`, `outputs/sh.duckdb` (`sales_enriched`). Likely question: Why did 2020 fall? The data does not establish why. Fallback: read the chart.
+
+### Slide 11 · Direct Sales and Partners account for 85.8% of sales
+**Part A3 / FINAL-CUT PRIORITY: Keep.** Visual: native channel bars: Direct Sales 58.9%, Partners 26.8%, Internet 14.0%, Tele Sales 0.3%, Catalog 0.0%. Strip: “So what: check channel concentration and the missing Catalog sales.”
+
+**Notes:** The combined share is calculated from unrounded amounts: ($57,875,260.60 + $26,346,342.32) / $98,205,831.21 = 85.7603%, rounded to 85.8%. Adding the individually rounded 58.9% and 26.8% instead gives 85.7%. Catalog's zero may be a capture gap. Sources: `outputs/analysis/09_dq08_channels_regions.csv`, `outputs/fresher/reports/insights.md`. Likely question: Is Catalog discontinued? Not established. Fallback: show the saved channel output.
+
+### Slide 12 · Sales are concentrated in the USA and one leading product
+**Part A4 / FINAL-CUT PRIORITY: Keep.** Visual: cards “USA · 53.9% / $52.91M of total sales”, “Top product · 15.3% / Lithium Electric Golf Caddy · $15.01M” and “Top category / Baseball · $31.16M”. Strip: “So what: monitor dependence on one market and one product.”
+
+**Notes:** Exact amounts are USA $52,910,773.15, product $15,011,642.52 and Baseball $31,163,988.41. Concentration is descriptive, not proof of risk. Sources: `outputs/sh.duckdb` (`sales_enriched`), `outputs/fresher/reports/insights.md`. Likely question: Is concentration dangerous? Compare trends and demand stability. Fallback: show the insights report.
+
+### Slide 13 · Profit is $20.12M on sales with a known cost
+**Part A5 / FINAL-CUT PRIORITY: Optional.** Visual: profit $20.12M, margin 20.6%, costed rows 916,039. Amber strip: “Caveat: 2,804 rows ($366,555) have no cost.”
+
+**Notes:** Profit is $20,121,994.87; margin uses only costed sales. The 2,804 rows amount to $366,554.96; missing cost is not zero cost. Sources: `solutions/reports/data_quality_report.md` DQ-04, `outputs/sh.duckdb` (`sales_enriched`). Likely question: Does margin cover all sales? No. Fallback: show DQ-04.
+
+### Slide 14 · Most sales rows had no promotion
+**Part A6a / FINAL-CUT PRIORITY: Optional.** Visual: native bars, 96.6% no promotion and 3.4% promotion. Strip: “So what: assess real campaigns separately from non-promotional sales.”
+
+**Notes:** The counts are 887,837 and 31,006 rows. This does not establish campaign effectiveness. Sources: `outputs/analysis/04_promo_vs_nopromo.csv`, `docs/cleaning_log.md`. Likely question: Did promotions cause higher sales? Not established. Fallback: saved promotion output.
+
+### Slide 15 · Only 7,059 of 55,500 customers made a purchase
+**Part A6b / FINAL-CUT PRIORITY: Optional.** Visual: native bars: Champions 1,910, Loyal 2,596, At risk 2,134, Promising 419. Strip: “So what: check registration dates before treating non-buyers as dormant.”
+
+**Notes:** RFM means recency (how recently), frequency (how often) and monetary value (how much spent). The segment labels are descriptive; registration timing is unknown. Sources: `outputs/analysis/05_rfm_segments.csv`, `outputs/fresher/reports/insights.md`. Likely question: Why so few buyers? Registration dates and conversion context need checking. Fallback: saved segment output.
+
+### Slide 16 · Three findings point to focused follow-up, not instant decisions
+**Part A7 / FINAL-CUT PRIORITY: Optional.** Visual: “Growth / Break down the rebound by channel and product.”; “Channel mix / Check whether Catalog is a reporting gap.”; “Concentration / Track the leading product's share over time.” Strip: “Analyst recommendations · descriptive findings do not establish causes.”
+
+**Notes:** These are recommendations based on the management report, not proven impacts. Source: `outputs/fresher/reports/insights.md`, Five insights. Likely question: Are these actions proven to improve sales? No. Fallback: read the report's recommendations.
+
+### Slide 17 · Checks reproduce the total, but missing costs limit margin
+**Part A8 / FINAL-CUT PRIORITY: Optional.** Visual: “PASS · totals / 918,843 rows and $98,205,831.21 agree.”, “PASS · checks / 31 automated checks passed.”, “CAVEAT · costs / 2,804 rows have no cost.” Strip: “So what: trust the reconciled total; qualify the margin.”
+
+**Notes:** Trailing spaces made amounts appear as text. The quality report records 31/31 checks, and the answer key reports agreement between pandas and DuckDB; a fresh pandas sum and read-only DuckDB query both reproduce the count and total. Checks do not prove source completeness. Sources: `solutions/reports/data_quality_report.md`, `solutions/ANSWER_KEY.md`, `data/oracle_sh/sales.csv`, `outputs/sh.duckdb`. Likely question: Is the source complete? Not proven. Fallback: quality report.
+
+### Slide 18 · Classifying repeated comments once makes analysis manageable
+**Part B1 / FINAL-CUT PRIORITY: Optional.** Visual: “1 · Classify / 44 unique nonempty comments” → “2 · Join / Labels returned to 4,500 rows” → “3 · Compare / Sentiment by affinity card”. Strip: “So what: repeated text is classified once, then reused.”
+
+**Notes:** 4,295 rows have comments; blanks are not labelled. The local model returns fixed JSON fields for sentiment and theme; repeated texts reuse a prediction. Sources: `outputs/comments_labelled.csv`, `experienced/classify_comments.py:154-209`, `solutions/reports/data_quality_report.md` DQ-10. Likely question: Are all 4,500 comments nonempty? No. Fallback: saved classification output.
+
+### Slide 19 · Negative labels were common in both card groups
+**Part B2 / FINAL-CUT PRIORITY: Optional.** Visual: native clustered chart, no card versus card: negative 65.3% / 57.2%, positive 31.6% / 38.0%, neutral 3.1% / 4.8%. Amber strip: “Caveat: sentiment 11/12 on the same small hand-labelled selection set.”
+
+**Notes:** No-card denominators 3,275 (negative 2,138; positive 1,036; neutral 101); card denominator 1,020 (583; 388; 49). This is not a causal estimate. The audit has **12**, not 10, hand labels: sentiment 11/12 (91.7%), theme 11/12 (91.7%), pair 10/12 (83.3%), missing 0/12. The same labels selected the prompt, so the results are not independent validation. Sources: `outputs/comments_labelled.csv`, `eval/comment_hand_labels.csv`, `outputs/rag_eval_report.md`, `experienced/classify_comments.py:188-209`. Likely question: Did cards cause sentiment differences? Not established. Fallback: saved report and counts.
+
+### Slide 20 · Combined search found the most evidence; citations were tied
+**Part C1 / FINAL-CUT PRIORITY: Optional.** Visual: native 3 × 3 table with violet outline on medium / both combined. Strip: “Each cell: evidence found / answer correct / source tag valid”. Each cell reports evidence found / answer correct / source tag valid:
+
+| Passages | Keyword search | Meaning search | Both combined |
+|---|---|---|---|
+| Small · 600 | 80 / 72.7 / 80% | 30 / 27.3 / 50% | 80 / 72.7 / 90% |
+| Medium · 1,200 | 90 / 81.8 / 90% | 70 / 72.7 / 90% | 100 / 90.9 / 90% |
+| Large · 2,000 | 90 / 81.8 / 90% | 80 / 81.8 / 80% | 80 / 72.7 / 80% |
+
+**Notes:** Retrieval means finding relevant text; a chunk is a short passage. BM25 is keyword ranking; embeddings are numeric representations used for meaning search; hybrid combines both; RRF (reciprocal rank fusion) merges their rankings. Evidence found is a hit in the top five. Correctness is case-insensitive expected-text/value matching, including the refusal; a valid citation means a retrieved ID appears, not that it semantically supports the answer. There are 11 golden questions, 10 answerable; evidence and citation denominators are 10, correctness uses 11. One saved run per configuration; the same small set was used for selection. BM25/2,000 R4 had an unavailable/failed answer. Source: the saved `outputs/rag_eval_report.md` comparison and `outputs/rag_eval.csv`, evaluated by `experienced/eval_rag.py:24-25,64-127`; this is not a new run. Likely question: Was the chosen setting best on every rate? Its citation rate tied several alternatives. Fallback: show the saved report table.
+
+### Slide 21 · Two special rules were written around known test questions
+**Part D1 / FINAL-CUT PRIORITY: Optional.** Visual: “R4 · retry gate / Retried refusals for installation wording.” and “X1 · keyword rule / Refused a fictional-company CEO question.” Amber strip: “Caveat: question-specific patches can distort the measured score.”
+
+**Notes:** R4 refused despite retrieving SH-README#1; the historical gate targeted install/database/version/tool wording. X1 was refused by fictional/SH/CEO keywords. Both were removed. Sources: `experienced/TARGETED_PATCHES_HISTORY.md:1-106`, `outputs/rag_eval_report.md`. Likely question: Did retry reliably fix R4? Later evidence does not establish that. Fallback: patch history.
+
+### Slide 22 · Removing special cases makes the evaluation more honest
+**Part D2 / FINAL-CUT PRIORITY: Optional.** Visual: “Before / Special rules for known question shapes.” and “After / One evidence rule for document questions.” Strip: “So what: measure general behavior rather than test-shaped shortcuts.”
+
+**Notes:** Such rules may affect similarly worded questions but do not establish generalization. The Day 3 brief says NOT FOUND when unsure, and refusal retry conflicts with that rule. Sources: `experienced/TARGETED_PATCHES_HISTORY.md`, Removing the retry; `course/01_Project_Brief.md`. Likely question: Can special rules affect other questions? Yes, but not proof of generalization. Fallback: patch history.
+
+### Slide 23 · The assistant answers from passages or returns NOT FOUND
+**Part D3 / FINAL-CUT PRIORITY: Optional.** Visual: “Find / Search finds passages.” → “Ground / Answer only from them; cite sources.” → “Refuse / Unsupported: NOT FOUND.” → “Stop / No refusal retry or keyword rule.” Amber strip: “Caveat: a valid source tag is not proof of semantic support.”
+
+**Notes:** The prompt requires source-supported facts, exact numbers and units, and a supporting source ID per claim; it forbids unsupported inference. An exact NOT FOUND returns immediately. The code checks citation IDs and cited numbers and can retry a *non-refusal* for citation/number correction. It does not retry NOT FOUND. A valid ID or number does not prove semantic support. Retrieval means finding passages; a chunk is one passage. Sources: `experienced/rag.py:30-39,201-259`, `experienced/eval_rag.py:24-25,64-127`. Likely question: Does it ever retry? Only separate citation/number correction for certain non-refusals. Fallback: prompt and correction code.
+
+### Slide 24 · The general prompt retained the measured scores
+**Part D4 / FINAL-CUT PRIORITY: Optional.** Visual: “Dev regression / 15/15 after removing patches.”; “Held-out / 11/12 · 11 full, 1 partial · 12/12 routes.”; “R4 comparison / New prompt 15/15; old prompt 14/15.” Amber strip: “Caveat: one run per configuration; R4 cause not proven.”
+
+**Notes:** A new prompt + retry 15/15; B new prompt without retry 15/15; C old prompt + retry 14/15, R4 failed. A stricter prompt likely helped R4, but causation is not proven. X1 is now refused through ordinary grounding; its cause was not isolated. Sources: `experienced/TARGETED_PATCHES_HISTORY.md:145-181,223-238`, `outputs/assistant_heldout_eval.csv`. Likely question: Is the cause proven? No. Fallback: historical comparison.
+
+### Slide 25 · Retrying refusals added time but no correct answers
+**Part D5 / FINAL-CUT PRIORITY: Optional.** Visual: editable table:
+
+| Question set | Tried / accepted | Answers changed | Made-up answers | Mean time without → with |
+|---|---:|---:|---:|---:|
+| Dev · 15 | 1 / 0 | 0 | 0 | 17.3 → 18.0 s |
+| Held-out · 12 | 3 / 0 | 0 | 0 | 22.4 → 26.4 s |
+| User · 5 | 5 / 0 | 0 | 0 | 38.8 → 52.2 s |
+
+Amber strip: “9 retries tried, 0 accepted. Retry stays off.”
+
+**Notes:** In a temporary out-of-repo copy, one run per set was compared with saved no-retry runs. Answerable correct: 14/14, 8/9, 0/3; should-refuse correct: 1/1, 3/3, 2/2. Max seconds without/with: 38.88/45.07, 35.21/56.03, 72.42/71.09. Clause (a), recovering a fully correct answer, failed. The user set was already seen; sets were small, expectations agent-written, grading by substring, and there was one run. These are per-set means, not per-retry latency. No fabrication observed is not a zero-hallucination guarantee. Sources: the three `outputs/ablation_retry_*.csv` files, the three saved no-retry `outputs/assistant*_eval.csv` files, and `experienced/TARGETED_PATCHES_HISTORY.md`, Retry vs no retry experiment; full details remain in Appendix A2. Likely question: Does shipped code retry NOT FOUND? No. Fallback: saved experiment.
+
+### Slide 26 · The next improvements target evidence gaps and over-refusal
+**Part D6 / FINAL-CUT PRIORITY: Keep.** Visual: “Find more evidence / Join passages for complete answers.”; “Answer supported parts / Preserve useful partial answers.”; “Grade independently / Make accuracy claims more credible.” Amber strip: “Not yet: these are proposed improvements, not shipped fixes.”
+
+**Notes:** U1 missed the supporting passage; U3 retrieved part but not all required evidence and refused the whole answer. The review is “agent-classified from source search; spot-check the cited passages”. Sources: `eval/assistant_user_verify.md`, `eval/assistant_user_questions_REVIEW.md`. Likely question: Are these already fixed? No. Fallback: user-question review.
+
+### Slide 27 · Use evidence as a starting point, and check complex answers
+**Part D7 / FINAL-CUT PRIORITY: Optional.** Visual: “Use as a starting point / Inspect SQL, source tags and refusals.” versus “Check yourself / Multi-part questions, split evidence or missing sources.” Strip: “So what: evidence supports review; it is not a correctness guarantee.”
+
+**Notes:** The app exposes sales SQL and source IDs; exact NOT FOUND is final. Citation IDs and number checks do not prove semantic support. U3 demonstrates split evidence and a whole-answer refusal. Sources: `experienced/assistant.py:100-144`, `experienced/rag.py:201-259`, `eval/assistant_user_verify.md` U3. Likely question: Can a cited answer still be wrong? Yes; inspect its source. Fallback: U3 review.
+
+## Suggested final order for a 7-minute demo
+
+Proposed cut: slide 9 (business question), slides 10, 11 and 12 (three visual insights), slide 3 (live data question), slide 4 (live document question), an unsupported question refused live using the existing assistant and a saved fallback from slide 23, then slide 8 or 26 (one measured failure and lesson). If time permits, use slide 17 for data-quality context. This is a proposed selection, not a claim that the 27-slide working deck fits seven minutes.
+
 ## Q&A
 
 - **Does the system retry on NOT FOUND?** No. Nine retries were tested on temp copies and none was accepted. Retry stays off; NOT FOUND is final (`README.md:205`). See slide 7.
@@ -243,6 +360,7 @@ f55dae6 Docs: finalize Day 4 README summary
 - `solutions/SOLUTION_GUIDE.md:96` ("The CEO question needs the AI step to refuse") and `solutions/experienced/app.py:13` (fictional SH CEO example) refer to the same question.
 - `solutions/fresher/03_doc_qa.ipynb:173` says "X1 still fails in search-only mode"; it is a different (fresher) pipeline, so it is recorded here, not as a shipped-code claim.
 - `course/06_Demo_and_Rubric.md:8` asks for the live demo to show an unsupported question refused "without a keyword-specific X1 branch", which matches shipped code (no X1 keyword branch) but the course text still names X1 as the golden must-refuse case. Not edited; code, solutions and course were out of scope.
+- The unchanged original slides retain earlier `README.md:205` references. The retry-table expansion moved the relevant NOT FOUND statement; see `README.md:180` and `README.md:184` instead.
 
 ## Fact sheet
 
@@ -269,3 +387,42 @@ f55dae6 Docs: finalize Day 4 README summary
 | Substring grading | exact NOT FOUND check | `experienced/eval_assistant.py:23-26`, `:106` |
 
 Latency note: the figure "about 16 s average per retried question (range −1 to +23 s)" could not be reproduced from the CSVs (the only per-question retry pair in dev is X1, +44.4 s). The per-set mean deltas above are used instead.
+
+## Appendix: appended-slide audit
+
+### Comment classification and hand-label audit
+
+`outputs/comments_labelled.csv` contains 4,500 demographic rows, of which 4,295 have a nonempty comment and 44 distinct nonempty comments. The chart excludes blanks. Card 0: 3,275 labelled rows (2,138 negative, 1,036 positive, 101 neutral). Card 1: 1,020 (583 negative, 388 positive, 49 neutral). Shares are computed within each card group and do not establish an effect of cards.
+
+The saved audit in `outputs/rag_eval_report.md`, section 3, compares `outputs/comments_labelled.csv` to **12** hand-labelled entries in `eval/comment_hand_labels.csv`, not 10: sentiment 11/12 (91.7%), theme 11/12 (91.7%), exact pair 10/12 (83.3%), missing 0/12. The same hand labels selected the prompt, so the scores are not independent validation. The report lists two disagreements: a positive documentation comment had theme “other” in the hand label versus “service” in the prediction; a card request was neutral in the hand label versus positive in the prediction. The requested earlier comment-audit appendix was not present in the existing deck; this entry records the saved audit instead.
+
+### Search comparison
+
+Slide 20 transcribes the nine saved configurations in `outputs/rag_eval_report.md`, section 1, whose underlying rows are in `outputs/rag_eval.csv`. No new evaluator was run. Evidence hit@5 and citation validity use the 10 answerable questions; answer accuracy includes the unanswerable question, for 11. The report warns that matching and source-ID validity are not semantic grading. BM25 at 2,000 characters has an unavailable/failed R4 answer. The hybrid 1,200-character selection has the highest reported evidence hit and answer accuracy; its citation rate is tied, not uniquely best. See slide 20 notes for plain-language definitions of BM25, embedding, hybrid and RRF.
+
+### Retry comparison
+
+Slide 25 is a compact rendering of Appendix A2. The baseline files are `outputs/assistant_eval.csv`, `outputs/assistant_heldout_eval.csv`, and `outputs/assistant_user_eval.csv`; the retry files are `outputs/ablation_retry_dev.csv`, `outputs/ablation_retry_heldout.csv`, and `outputs/ablation_retry_user.csv`. The experiment's full method, prespecified decision and caveats remain in `experienced/TARGETED_PATCHES_HISTORY.md`, Retry vs no retry experiment. No retry is shipped for NOT FOUND; citation/number correction for certain non-refusals is separate.
+
+## Fact sheet: appended slides
+
+| Figure | Value | Source |
+|---|---|---|
+| Leadership brief, business dates and four active channels | Friday; 2019–2022; four channels with recorded sales; Catalog zero | `course/01_Project_Brief.md:3-16`; `outputs/analysis/09_dq08_channels_regions.csv` |
+| Sales, customer and buyer counts | 918,843 rows; 55,500 customers; 7,059 buyers | `solutions/reports/data_quality_report.md`; `outputs/sh.duckdb` (`sales_enriched`); `outputs/fresher/reports/insights.md` |
+| Sales total | $98,205,831.21 | `data/oracle_sh/sales.csv` pandas sum; `outputs/sh.duckdb` read-only query; `solutions/reports/data_quality_report.md` |
+| Annual sales and changes | $24.08M, $22.22M, $23.77M, $28.14M; −7.7%, +7.0%, +18.4% | `outputs/analysis/01_yoy_growth.csv`; `outputs/sh.duckdb` |
+| Channel dollars, shares and combined share | $57,875,260.60 + $26,346,342.32 = 85.7603% of total, rounded 85.8%; individual shares 58.9%, 26.8%, 14.0%, 0.3%, 0.0% | `outputs/analysis/09_dq08_channels_regions.csv`; arithmetic on unrounded dollars; 85.7% in `outputs/fresher/reports/insights.md` adds individually rounded shares |
+| Market, product and category | USA $52,910,773.15, 53.9%; Lithium Electric Golf Caddy $15,011,642.52, 15.3%; Baseball $31,163,988.41 | `outputs/sh.duckdb` (`sales_enriched`); `outputs/fresher/reports/insights.md` |
+| Cost, profit and margin | Profit $20,121,994.87 ($20.12M); 20.6% on 916,039 costed rows; 2,804 uncosted rows total $366,554.96 ($366,555 rounded) | `solutions/reports/data_quality_report.md` DQ-04; `outputs/sh.duckdb` |
+| Promotion counts and percentages | 887,837 no-promotion rows (96.6%); 31,006 promotion rows (3.4%) | `outputs/analysis/04_promo_vs_nopromo.csv` |
+| RFM segments | Champions 1,910; Loyal 2,596; At risk 2,134; Promising 419 | `outputs/analysis/05_rfm_segments.csv` |
+| Automated checks | 31/31 | `solutions/reports/data_quality_report.md` |
+| Comment data | 4,500 rows; 4,295 nonempty; 44 unique nonempty | `outputs/comments_labelled.csv`; `solutions/reports/data_quality_report.md` DQ-10 |
+| Comment group counts and sentiment | No card: 3,275 = 2,138 negative / 1,036 positive / 101 neutral, 65.3% / 31.6% / 3.1%; card: 1,020 = 583 / 388 / 49, 57.2% / 38.0% / 4.8% | calculated from nonempty rows in `outputs/comments_labelled.csv` |
+| Hand-label audit | 12 labels; sentiment 11/12 (91.7%); theme 11/12 (91.7%); pair 10/12 (83.3%); missing 0/12 | `eval/comment_hand_labels.csv`; `outputs/rag_eval_report.md` section 3 |
+| Search comparison, all nine cells | 600, 1,200, 2,000 characters; all 27 rates transcribed in slide 20 table above | `outputs/rag_eval_report.md` section 1; `outputs/rag_eval.csv` |
+| Golden search set | 11 total, 10 answerable; evidence measured in top 5 | `outputs/rag_eval_report.md` sections 1–2; `eval/golden_doc_questions.csv` |
+| R4 and X1; ablation and held-out | A 15/15, B 15/15, C 14/15; held-out 11/12, 11 full/1 partial, routes 12/12 | `experienced/TARGETED_PATCHES_HISTORY.md:145-181,223-238`; `outputs/assistant_heldout_eval.csv`; `outputs/assistant_heldout_manual_review.csv` |
+| Retry counts, changes, fabrication and averages | 1/0, 3/0, 5/0 attempts/accepted; 0 changed, 0 fabricated observed; means 17.27→17.96, 22.41→26.38, 38.84→52.17 s | `outputs/ablation_retry_dev.csv`, `outputs/ablation_retry_heldout.csv`, `outputs/ablation_retry_user.csv`; `outputs/assistant_eval.csv`, `outputs/assistant_heldout_eval.csv`, `outputs/assistant_user_eval.csv`; `experienced/TARGETED_PATCHES_HISTORY.md` |
+| Retry correctness and maximum seconds | 14/14 and 1/1; 8/9 and 3/3; 0/3 and 2/2; max 38.88→45.07, 35.21→56.03, 72.42→71.09 s | `experienced/TARGETED_PATCHES_HISTORY.md`, Retry vs no retry experiment; corresponding saved CSVs |

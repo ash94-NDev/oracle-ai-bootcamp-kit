@@ -270,6 +270,16 @@ Experiment only. The shipped code is unchanged and **NOT FOUND is still final**;
 
 **Method.** A copy of the kit in a temporary directory outside the repo was given the generalized retry from "General document retry" above: gate = passages retrieved and first answer exactly `NOT FOUND`; one retry with the question plus the unchanged suffix text (SHA-256 `a5bc5f24197569d03b9bc446e0028bde27a3c68b997df25768d7dbb3d67dc854`, recorded before any run); accepted only if nonempty, not `NOT FOUND`, not search-only, and valid under the citation/number checks of `rag.answer()`. One adaptation: the current `rag.py` raises `ValueError` on an invalid answer, so the variant records that as "rejected" instead of crashing. The variant is the current `rag.py` plus the retry, not the older historical configuration A. The no-retry baselines are the saved `outputs/assistant_eval.csv`, `outputs/assistant_heldout_eval.csv` and `outputs/assistant_user_eval.csv` (code files are older than these CSVs). One run per configuration per set, no reruns, no crashes. Commands (from a temp copy of the kit): `python -B experienced\eval_assistant.py --questions assistant_test_questions.csv --out ablation_retry_dev.csv` (and `assistant_heldout_questions.csv` -> `ablation_retry_heldout.csv`, `assistant_user_questions.csv` -> `ablation_retry_user.csv`).
 
+The temporary retry produced no changed answers or observed fabricated answers; it added time on average in each saved set. The shipped behavior remains unchanged.
+
+| Question set | Retries tried / accepted | Answers changed | Made-up answers observed | Mean seconds: without → with |
+|---|---:|---:|---:|---:|
+| Dev (15) | 1 / 0 | 0 | 0 | 17.3 → 18.0 |
+| Held-out (12) | 3 / 0 | 0 | 0 | 22.4 → 26.4 |
+| User (5) | 5 / 0 | 0 | 0 | 38.8 → 52.2 |
+
+**Details:**
+
 | Set | Variant | Answerable correct (auto = manual) | Answerable still refused | Should-refuse correctly refused | Fabricated | Retries attempted / accepted | Mean / max elapsed_s |
 |---|---|---|---|---|---|---|---|
 | Dev (14 answerable + X1) | no retry | 14/14 | 0 | 1/1 | 0 | 0 / 0 | 17.27 / 38.88 |

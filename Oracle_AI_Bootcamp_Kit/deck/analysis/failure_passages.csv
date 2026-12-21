@@ -1,0 +1,181 @@
+question_id,passage_id,saved_retrieval_rank,cited_in_answer,first_200_characters,topic,relevant_required_items_or_facts,h4_full_passage_text,source_and_license_notice
+H4,SH-README#1,1,no,"eate the `SH` (Sales History) schema
+3. You are prompted for:
+   1. `password` - enter an Oracle Database compliant password
+   2. `tablespace` - if you do not enter a tablespace, the default database","Install prompts, replacement warning, dependencies and schema objects",sh_install.sql; sh_create.sql; sh_populate.sql; SYSTEM; ADMIN,"eate the `SH` (Sales History) schema
+3. You are prompted for:
+   1. `password` - enter an Oracle Database compliant password
+   2. `tablespace` - if you do not enter a tablespace, the default database tablespace is used
+
+**Note:** If the `SH` schema already exists, it is removed/dropped and
+a fresh `SH` schema is installed
+
+### Dependencies and Requirements
+
+- Oracle Database 19c and higher
+- **Requires [SQLcl](https://oracle.com/sqlcl) command prompt!**
+- Access to `sh_install.sql`, `sh_create.sql`, `sh_populate.sql`
+- Scripts need to be run as a privileged user with rights to create and drop another user (`SYSTEM`, `ADMIN`, etc.).
+
+## Uninstall Instructions
+
+1. Connect as privileged user with rights to create another user (`SYSTEM`, `ADMIN`, etc.)
+2. Run the `sh_uninstall.sql ` script to remove the `SH` (Sales History) schema
+
+## Schema Details
+
+### Schema Objects
+
+| Object Type       | Objects |
+| ----------------- | ------- |
+| Dimension         | `channels_dim`, `customers_dim`, `products_dim`, `promotions_dim`, `times_dim` |
+| Index             | `channels_pk`, `countries_pk`, `customers_gender_bix`, `customers_marital_bix`, `customers_pk`, `customers_yob_bix`, `dr$sup_text_i","Copyright (c) 2023 Oracle and/or its affiliates. All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+""Software""), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED ""AS IS"", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+H4,SH-README#0,2,yes,"# Sales History Sample Schema
+
+## Schema Description
+
+Sales History `(SH)` schema models a company's sales transactions and reports.
+The sample company does a high volume of business, so it runs busin",SH schema description and installation instructions,sh_install.sql; SYSTEM; ADMIN,"# Sales History Sample Schema
+
+## Schema Description
+
+Sales History `(SH)` schema models a company's sales transactions and reports.
+The sample company does a high volume of business, so it runs business
+statistics reports to aid in decision making. Many of these reports are
+time-based and nonvolatile. That is, they analyze past data trends. The company
+loads data into its data warehouse regularly to gather statistics for
+these reports. These reports include annual, quarterly, monthly, and weekly
+sales figures by product. These reports are stored by using the schema
+Sales History (`SH`).
+
+The company also runs reports on distribution channels through which its
+sales are delivered. When the company runs special promotions on its products,
+it analyzes the impact of the promotions on sales. It also analyzes sales
+by geographical area.
+
+## Install Instruction
+
+1. Connect as privileged user with rights to create another user (`SYSTEM`, `ADMIN`, etc.)
+2. Run the `sh_install.sql` script to create the `SH` (Sales History) schema
+3. You are prompted for:
+   1. `password` - enter an Oracle Database compliant password
+   2. `tablespace` - if you do not enter a tablespace, the default database","Copyright (c) 2023 Oracle and/or its affiliates. All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+""Software""), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED ""AS IS"", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+H4,SH-README#13,3,no," `DAYS_IN_CAL_YEAR`        | `NOT NULL` | `NUMBER`      | |
+| `DAYS_IN_FIS_YEAR`        | `NOT NULL` | `NUMBER`      | |
+| `END_OF_CAL_YEAR`         | `NOT NULL` | `DATE`        | |
+| `END_OF_FIS_YEAR",Date fields and schema entity relationship diagram,none," `DAYS_IN_CAL_YEAR`        | `NOT NULL` | `NUMBER`      | |
+| `DAYS_IN_FIS_YEAR`        | `NOT NULL` | `NUMBER`      | |
+| `END_OF_CAL_YEAR`         | `NOT NULL` | `DATE`        | |
+| `END_OF_FIS_YEAR`         | `NOT NULL` | `DATE`        | |
+
+### Schema Diagram
+
+```mermaid
+---
+title: SH schema
+config:
+  layout: elk
+---
+erDiagram
+
+  CHANNELS   ||--o{ COSTS     : carry
+  CHANNELS   ||--o{ SALES     : have
+  COUNTRIES  ||--o{ CUSTOMERS : have
+  CUSTOMERS  ||--o{ SALES     : have
+  PRODUCTS   ||--o{ COSTS     : carry
+  PRODUCTS   ||--o{ SALES     : have
+  PROMOTIONS ||--o{ COSTS     : carry
+  PROMOTIONS ||..o{ SALES     : contain
+  TIMES      ||--o{ COSTS     : ""point to""
+  TIMES      ||--o{ SALES     : ""point to""
+
+  CHANNELS {
+    number        channel_id        PK ""NN""
+    varchar2(20)  channel_desc         ""NN""
+    varchar2(20)  channel_class        ""NN""
+    number        channel_class_id     ""NN""
+    varchar2(13)  channel_total        ""NN""
+    number        channel_total_id     ""NN""
+  }
+
+  COSTS {
+   number       prod_id     FK ""NN""
+    date        time_id     FK ""NN""
+    number      promo_id    FK ""NN""
+    number      channel_id  FK ""NN""
+    number(10)  unit_cost      ""NN""
+    nu","Copyright (c) 2023 Oracle and/or its affiliates. All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+""Software""), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED ""AS IS"", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+H4,10-K-FY2026#95,4,no,"nd hardware offerings compete directly with certain offerings from some of the largest and most competitive companies in the world, many of which have well-developed customer bases and strong brand re",Competition from other technology vendors,none,"nd hardware offerings compete directly with certain offerings from some of the largest and most competitive companies in the world, many of which have well-developed customer bases and strong brand recognition. In addition, due to the low barriers to entry in many of our market segments, new technologies and new, agile and growing competitors frequently emerge to challenge our offerings. We believe many vendors spend amounts in excess of what Oracle spends to develop and market applications and infrastructure technologies including databases, middleware products, application development tools, business applications, collaboration products and business intelligence, compute, storage and networking products, among others, which compete with Oracle applications and infrastructure offerings. In addition, use of our competitors’ technologies can influence a customer’s purchasing decision or create an environment that makes it less efficient to utilize or migrate to Oracle products and services. For example, we offer our customers multicloud services whereby our customers can combine cloud services from multiple clouds with the goal of optimizing cost, functionality and performance. OCI’","Oracle Corporation FY2026 Form 10-K, SEC EDGAR, https://www.sec.gov/Archives/edgar/data/1341439/000119312526277521/orcl-20260531.htm"
+H4,10-K-FY2026#29,5,no,"ses, including, among others, the servicing of machine parts that are at risk of failing, using generative AI for fault detection on an assembly line, improving customer experiences in the purchasing ","Cloud applications, computing, storage and networking services",none,"ses, including, among others, the servicing of machine parts that are at risk of failing, using generative AI for fault detection on an assembly line, improving customer experiences in the purchasing of consumer products, managing the supply chain to keep retailer store shelves refreshed, credit fraud detection and financial modeling to stay within a business’ forecasts. OCI compute services range from virtual machines and graphics processing unit (GPU)-based offerings to bare metal servers, with options for high I/O workloads and high-performance computing to run traditional compute-intensive workloads and AI model training and inference. OCI storage offerings include block, file, object and archive storage services. In addition, our OCI offerings include networking, connectivity and edge services that help connect 5 Table of Contents customers’ data centers and third-party clouds with our OCI services for the creation of distributed and multicloud architectures. To complement the full suite of OCI offerings delivered by Oracle public cloud regions across the globe, we provide our customers with additional flexibility by offering certain OCI services in a number of deployment opti","Oracle Corporation FY2026 Form 10-K, SEC EDGAR, https://www.sec.gov/Archives/edgar/data/1341439/000119312526277521/orcl-20260531.htm"
+U1,10-K-FY2026#416,1,no,"ears ended May 31, 2026, 2025 and 2024, (3) Consolidated Statements of Comprehensive Income for the years ended May 31, 2026, 2025 and 2024, (4) Consolidated Statements of Stockholders’ Equity for the",Financial statement and filing exhibit index,none,,"Oracle Corporation FY2026 Form 10-K, SEC EDGAR, https://www.sec.gov/Archives/edgar/data/1341439/000119312526277521/orcl-20260531.htm"
+U1,10-K-FY2026#184,2,no,"and recognized as revenues ratably over the contractual period that the support services are provided, which is generally one year. Providing choice and flexibility to our customers as to when and how",Software support services and revenue recognition,none,,"Oracle Corporation FY2026 Form 10-K, SEC EDGAR, https://www.sec.gov/Archives/edgar/data/1341439/000119312526277521/orcl-20260531.htm"
+U1,10-K-FY2026#179,3,no,our financial condition and results of operations for fiscal 2025 compared to fiscal 2024 can be found in Management’s Discussion and Analysis of Financial Condition and Results of Operations in Part ,Management discussion cross-reference and market overview,none,,"Oracle Corporation FY2026 Form 10-K, SEC EDGAR, https://www.sec.gov/Archives/edgar/data/1341439/000119312526277521/orcl-20260531.htm"
+U1,10-K-FY2026#0,4,no,"10-K Table of Contents UNITED STATES SECURITIES AND EXCHANGE COMMISSION Washington, D.C. 20549 FORM 10-K ☒ ANNUAL REPORT PURSUANT TO SECTION 13 OR 15(d) OF THE SECURITIES EXCHANGE ACT OF 1934 For the ",Annual report cover and identification,none,,"Oracle Corporation FY2026 Form 10-K, SEC EDGAR, https://www.sec.gov/Archives/edgar/data/1341439/000119312526277521/orcl-20260531.htm"
+U1,10-K-FY2026#15,5,no,omers migrate their extensive installed base of on-premise and cloud-based applications and infrastructure technologies to the Oracle Cloud and we believe we are in the early stages of what we expect ,Cloud migration and company offerings,none,,"Oracle Corporation FY2026 Form 10-K, SEC EDGAR, https://www.sec.gov/Archives/edgar/data/1341439/000119312526277521/orcl-20260531.htm"
+U1,10-K-FY2026#240,not in saved top five; later rank unknown,no,commitments that have not yet commenced and were not included in our consolidated balance sheet; and • other contractual commitments associated with agreements that are enforceable and legally binding,Capital expenditure history and expected upward trend,historical capex,,"Oracle Corporation FY2026 Form 10-K, SEC EDGAR, https://www.sec.gov/Archives/edgar/data/1341439/000119312526277521/orcl-20260531.htm"
+U1,10-K-FY2026#241,not in saved top five; later rank unknown,no, data centers. We expect this upward trend to continue during fiscal 2027 and in the following fiscal years as we increase our existing data center capacity and establish data centers in new geographi,"Capital spending trend, liquidity and RPO amount",qualitative forward trend,,"Oracle Corporation FY2026 Form 10-K, SEC EDGAR, https://www.sec.gov/Archives/edgar/data/1341439/000119312526277521/orcl-20260531.htm"
+U3,10-K-FY2026#282,1,no," and secure their investments in Oracle applications and infrastructure technologies. Our customer success services are designed to provide supplemental support services, performance services and high",Customer success and support services,none,,"Oracle Corporation FY2026 Form 10-K, SEC EDGAR, https://www.sec.gov/Archives/edgar/data/1341439/000119312526277521/orcl-20260531.htm"
+U3,10-K-FY2026#184,2,no,"and recognized as revenues ratably over the contractual period that the support services are provided, which is generally one year. Providing choice and flexibility to our customers as to when and how",Software support services and revenue recognition,none,,"Oracle Corporation FY2026 Form 10-K, SEC EDGAR, https://www.sec.gov/Archives/edgar/data/1341439/000119312526277521/orcl-20260531.htm"
+U3,10-K-FY2026#292,3,no,"an the impact of booking of large contracts, and our total revenues are typically highest in our fourth fiscal quarter and lowest in our first fiscal quarter. These seasonal impacts and the timing of ","RPO amount, recognition schedule and seasonality","RPO $638 billion; recognition schedule, including 12 % and 34 %",,"Oracle Corporation FY2026 Form 10-K, SEC EDGAR, https://www.sec.gov/Archives/edgar/data/1341439/000119312526277521/orcl-20260531.htm"
+U3,10-K-FY2026#241,4,no, data centers. We expect this upward trend to continue during fiscal 2027 and in the following fiscal years as we increase our existing data center capacity and establish data centers in new geographi,"Capital spending trend, liquidity and RPO amount",RPO $638 billion,,"Oracle Corporation FY2026 Form 10-K, SEC EDGAR, https://www.sec.gov/Archives/edgar/data/1341439/000119312526277521/orcl-20260531.htm"
+U3,10-K-FY2026#15,5,no,omers migrate their extensive installed base of on-premise and cloud-based applications and infrastructure technologies to the Oracle Cloud and we believe we are in the early stages of what we expect ,Cloud migration and company offerings,none,,"Oracle Corporation FY2026 Form 10-K, SEC EDGAR, https://www.sec.gov/Archives/edgar/data/1341439/000119312526277521/orcl-20260531.htm"
+U3,10-K-FY2026#204,not in saved top five; later rank unknown,no,"eported currency and in constant currency. Total Revenues and Operating Expenses Year Ended May 31, Percent Change (Dollars in millions) 2026 Actual Constant 2025 Total Revenues by Geography : America",Revenue and geographic financial table,"FY2026 revenue 67,357 million",,"Oracle Corporation FY2026 Form 10-K, SEC EDGAR, https://www.sec.gov/Archives/edgar/data/1341439/000119312526277521/orcl-20260531.htm"
+U3,10-K-FY2026#267,not in saved top five; later rank unknown,no,"s and 2,807 shares as of May 31, 2026 and 2025, respectively 43,243 37,107 Accumulated deficit ( 4,309 ) ( 15,481 ) Accumulated other comprehensive loss ( 1,380 ) ( 1,175 ) Total Oracle Corporation st",Consolidated financial statements and total revenue,"FY2026 revenue 67,357 million",,"Oracle Corporation FY2026 Form 10-K, SEC EDGAR, https://www.sec.gov/Archives/edgar/data/1341439/000119312526277521/orcl-20260531.htm"
+U3,10-K-FY2026#291,not in saved top five; later rank unknown,no,"gations satisfied in prior periods and impairment losses recognized on our receivables were immaterial during each year ended May 31, 2026, 2025 and 2024. Remaining performance obligations represent c","RPO definition, variable consideration and seasonal effects",variable-consideration and seasonality context,,"Oracle Corporation FY2026 Form 10-K, SEC EDGAR, https://www.sec.gov/Archives/edgar/data/1341439/000119312526277521/orcl-20260531.htm"

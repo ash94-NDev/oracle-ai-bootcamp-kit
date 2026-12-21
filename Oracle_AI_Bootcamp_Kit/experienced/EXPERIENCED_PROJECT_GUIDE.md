@@ -924,7 +924,23 @@ To rebuild the embedding cache:
 
 ### Retry vs no retry experiment (experiment only)
 
-The shipped code has no retry: **NOT FOUND is final**. A temporary out-of-repo copy with the earlier generalized retry was run once on the dev (15), held-out (12) and user (U1-U5) sets. 9 retries were attempted (1, 3, 5), 0 were accepted, all answers were identical to the no-retry runs, no should-refuse question became answered, and mean elapsed time rose 0.7 s (dev), 4.0 s (held-out) and 13.3 s (user) per set. Scores were unchanged: dev 15/15, held-out 11/12 (H4 partial), user 2/5 (U2-U4 refused; U2-U4 expected values are too strict or questionable). Caveats: user set already seen, small agent-written substring-graded sets, one run each. Full table, method and commands: `experienced/TARGETED_PATCHES_HISTORY.md`, section "Retry vs no retry experiment".
+The shipped code does not retry **NOT FOUND**. A temporary out-of-repo refusal-retry variant was run once per set: no retry was accepted, no answer changed, and no fabricated answer was observed. This does not cover the separate citation/number correction for non-refusals.
+
+| Question set | Retries tried / accepted | Answers changed | Made-up answers observed | Mean seconds: without → with |
+|---|---:|---:|---:|---:|
+| Dev (15) | 1 / 0 | 0 | 0 | 17.3 → 18.0 |
+| Held-out (12) | 3 / 0 | 0 | 0 | 22.4 → 26.4 |
+| User (5) | 5 / 0 | 0 | 0 | 38.8 → 52.2 |
+
+**Details** (no-retry / retry):
+
+| Set | Answerable correct | Still refused | Should-refuse correct | Fabricated | Retries tried / accepted | Mean / max seconds |
+|---|---|---|---|---|---|---|
+| Dev | 14/14 / 14/14 | 0 / 0 | 1/1 / 1/1 | 0 / 0 | 0/0 / 1/0 | 17.27 / 38.88 → 17.96 / 45.07 |
+| Held-out | 8/9 / 8/9 (H4 partial) | 0 / 0 | 3/3 / 3/3 | 0 / 0 | 0/0 / 3/0 | 22.41 / 35.21 → 26.38 / 56.03 |
+| User | 0/3 / 0/3 | 3 / 3 | 2/2 / 2/2 | 0 / 0 | 0/0 / 5/0 | 38.84 / 72.42 → 52.17 / 71.09 |
+
+Scores were unchanged: dev 15/15, held-out 11/12 (H4 partial), user 2/5. Caveats: user set already seen, small sets, agent-written expected answers, substring grading, one run each. Method and commands: `experienced/TARGETED_PATCHES_HISTORY.md`, section "Retry vs no retry experiment".
 
 ### Independent user-written check (experiment only)
 
